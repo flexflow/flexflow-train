@@ -137,20 +137,20 @@ type = "::FlexFlow::ReplicateAttrs"
 key = "parallel_replicate"
 
 [[values]]
-type = "::FlexFlow::ReverseAttrs"
-key = "reverse"
-
-[[values]]
 type = "::FlexFlow::ReshapeAttrs"
 key = "reshape"
 
 [[values]]
-type = "::FlexFlow::SplitAttrs"
-key = "split"
+type = "::FlexFlow::ReverseAttrs"
+key = "reverse"
 
 [[values]]
 type = "::FlexFlow::SoftmaxAttrs"
 key = "softmax"
+
+[[values]]
+type = "::FlexFlow::SplitAttrs"
+key = "split"
 
 [[values]]
 type = "::FlexFlow::TopKAttrs"
