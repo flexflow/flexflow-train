@@ -37,8 +37,8 @@ std::optional<OperatorAttributeValue> get_attribute(BroadcastAttrs const &p,
   switch (key) {
     case OperatorAttributeKey::OP_TYPE:
       return OperatorAttributeValue{get_op_type(p)};
-    case OperatorAttributeKey::TARGET_DIMS:
-      return OperatorAttributeValue{p.target_dims};
+    case OperatorAttributeKey::DIMENSION_SCALING_FACTORS:
+      return OperatorAttributeValue{p.dimension_scaling_factors};
     default:
       return std::nullopt;
   }

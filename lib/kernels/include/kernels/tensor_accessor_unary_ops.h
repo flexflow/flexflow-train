@@ -63,11 +63,11 @@ void tensor_accessor_batch_transpose_to(GenericTensorAccessorR const &input,
 
 GenericTensorAccessorW
     tensor_accessor_reduce(GenericTensorAccessorR const &input,
-                           ff_dim_t dim,
+                           std::set<ff_dim_t> const &dims,
                            Allocator &output_allocator);
 
 void tensor_accessor_reduce_to(GenericTensorAccessorR const &input,
-                               ff_dim_t dim,
+                               std::set<ff_dim_t> const &dims,
                                GenericTensorAccessorW const &output);
 
 } // namespace FlexFlow

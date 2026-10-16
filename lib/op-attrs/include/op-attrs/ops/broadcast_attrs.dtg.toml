@@ -11,9 +11,10 @@ features = [
 ]
 
 includes = [
-  "op-attrs/tensor_dims.dtg.h",
+  "op-attrs/ff_ordered/ff_ordered.h",
+  "utils/positive_int/positive_int.h",
 ]
 
 [[fields]]
-name = "target_dims"
-type = "::FlexFlow::TensorDims"
+name = "dimension_scaling_factors"
+type = "::FlexFlow::FFOrdered<::FlexFlow::positive_int>"

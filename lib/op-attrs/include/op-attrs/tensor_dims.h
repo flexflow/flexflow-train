@@ -15,6 +15,8 @@ bool tensor_dims_has_dim(TensorDims const &, ff_dim_t);
 
 num_tensor_dims_t get_num_dims(TensorDims const &);
 
+TensorDims lift_to_num_dims(TensorDims const &, num_tensor_dims_t);
+
 positive_int dim_at_idx(TensorDims const &, relative_ff_dim_t);
 positive_int &dim_at_idx(TensorDims &, relative_ff_dim_t);
 

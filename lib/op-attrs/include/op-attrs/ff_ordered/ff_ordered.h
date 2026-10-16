@@ -169,6 +169,24 @@ auto operator<(FFOrdered<T> const &lhs, FFOrdered<T> const &rhs)
 }
 
 template <typename T>
+auto operator>(FFOrdered<T> const &lhs, FFOrdered<T> const &rhs)
+    -> std::enable_if_t<is_lt_comparable_v<T>, bool> {
+  return !(lhs <= rhs);
+}
+
+template <typename T>
+auto operator<=(FFOrdered<T> const &lhs, FFOrdered<T> const &rhs)
+    -> std::enable_if_t<is_lt_comparable_v<T>, bool> {
+  return (lhs == rhs) || (lhs < rhs);
+}
+
+template <typename T>
+auto operator>=(FFOrdered<T> const &lhs, FFOrdered<T> const &rhs)
+    -> std::enable_if_t<is_lt_comparable_v<T>, bool> {
+  return !(lhs < rhs);
+}
+
+template <typename T>
 std::string format_as(FFOrdered<T> const &v) {
   std::vector<T> as_vec(v.cbegin(), v.cend());
   return fmt::format("<ff_ordered {}>", as_vec);

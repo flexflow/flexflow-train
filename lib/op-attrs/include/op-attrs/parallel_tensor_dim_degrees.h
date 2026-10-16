@@ -7,8 +7,10 @@
 #include "op-attrs/parallel_tensor_dim_idx_t.dtg.h"
 #include "op-attrs/parallel_tensor_space_coordinate.dtg.h"
 #include "op-attrs/tensor_dims.dtg.h"
+#include "utils/orthotope/bounded_component.h"
 #include "utils/orthotope/dim_domain.dtg.h"
 #include "utils/orthotope/minimal_dim_domain.dtg.h"
+#include "utils/orthotope/orthotope_bounded_coord.h"
 
 namespace FlexFlow {
 
@@ -68,6 +70,12 @@ ParallelTensorDimDegrees parallel_tensor_dim_degrees_from_dim_domain(
 MinimalDimDomain<parallel_tensor_dim_idx_t>
     minimal_dim_domain_from_parallel_tensor_dim_degrees(
         ParallelTensorDimDegrees const &);
+
+ParallelTensorDimDegrees
+    parallel_tensor_dim_degrees_from_bounded_orthotope_components(
+        BoundedComponent const &sum_component,
+        BoundedComponent const &discard_copy_component,
+        OrthotopeBoundedCoord const &shard_components);
 
 } // namespace FlexFlow
 

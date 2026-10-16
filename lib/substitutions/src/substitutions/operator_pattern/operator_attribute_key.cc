@@ -47,7 +47,7 @@ std::vector<OperatorAttributeKey> all_operator_attribute_keys() {
       OperatorAttributeKey::A_SEQ_LENGTH_DIM,
       OperatorAttributeKey::B_SEQ_LENGTH_DIM,
       OperatorAttributeKey::RELU,
-      OperatorAttributeKey::TARGET_DIMS,
+      OperatorAttributeKey::DIMENSION_SCALING_FACTORS,
       OperatorAttributeKey::RATE,
       OperatorAttributeKey::SEED,
       OperatorAttributeKey::SHOULD_BROADCAST_LHS,

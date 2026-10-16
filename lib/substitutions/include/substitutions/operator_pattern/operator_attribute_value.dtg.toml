@@ -27,6 +27,7 @@ includes = [
   "op-attrs/element_binary_op.dtg.h",
   "op-attrs/element_unary_op.dtg.h",
   "op-attrs/ops/reduce_op.dtg.h",
+  "op-attrs/ff_ordered/ff_ordered.h",
 ]
 
 src_includes = [
@@ -85,7 +86,7 @@ type = "::FlexFlow::PoolOp"
 type = "::FlexFlow::TensorShape"
 
 [[values]]
-type = "::FlexFlow::TensorDims"
+type = "::FlexFlow::FFOrdered<::FlexFlow::positive_int>"
 
 [[values]]
 type = "::FlexFlow::DataType"

@@ -2,6 +2,7 @@
 #include "op-attrs/computation_graph_op_attrs.h"
 #include "op-attrs/ops/batch_matmul.h"
 #include "op-attrs/ops/batch_norm.h"
+#include "op-attrs/ops/broadcast.h"
 #include "op-attrs/ops/combine.h"
 #include "op-attrs/ops/concat.h"
 #include "op-attrs/ops/element_binary.h"
@@ -146,6 +147,12 @@ StandardOperatorTaskGroup get_standard_operator_task_group(
 
         return batch_matmul_get_task_group(
             attrs, lhs_input_dim_degrees, rhs_input_dim_degrees);
+      },
+      [&](BroadcastAttrs const &attrs) -> StandardOperatorTaskGroup {
+        ParallelTensorDimDegrees input_dim_degrees =
+            require_only_key(input_dim_degree_binding, TensorSlotName::INPUT);
+
+        return broadcast_get_task_group(attrs, input_dim_degrees);
       },
       [&](ConcatAttrs const &attrs) -> StandardOperatorTaskGroup {
         std::vector<ParallelTensorDimDegrees> inputs_dim_degrees =

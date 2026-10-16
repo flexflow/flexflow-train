@@ -7,6 +7,7 @@
 #include "op-attrs/ff_ordered/ff_ordered_head.h"
 #include "op-attrs/ff_ordered/ff_ordered_initial.h"
 #include "op-attrs/ff_ordered/ff_ordered_last.h"
+#include "op-attrs/ff_ordered/ff_ordered_of.h"
 #include "op-attrs/ff_ordered/ff_ordered_slice.h"
 #include "op-attrs/ff_ordered/ff_ordered_tail.h"
 #include "op-attrs/ff_ordered/ff_ordered_zip.h"
@@ -19,6 +20,7 @@
 #include "utils/containers/cartesian_product.h"
 #include "utils/containers/contains.h"
 #include "utils/containers/product.h"
+#include "utils/containers/repeat_element.h"
 #include "utils/containers/reversed.h"
 #include "utils/containers/set_of.h"
 #include "utils/containers/transform.h"
@@ -41,6 +43,24 @@ bool tensor_dims_has_dim(TensorDims const &tensor_dims, ff_dim_t dim) {
 num_tensor_dims_t get_num_dims(TensorDims const &dims) {
   return num_tensor_dims_t{
       num_elements(dims.ff_ordered),
+  };
+}
+
+TensorDims lift_to_num_dims(TensorDims const &input,
+                            num_tensor_dims_t lift_to) {
+  nonnegative_int input_num_dims =
+      get_num_dims(input).nonnegative_int_from_num_tensor_dims();
+
+  nonnegative_int goal_num_dims =
+      lift_to.nonnegative_int_from_num_tensor_dims();
+
+  nonnegative_int num_new_dims = nonnegative_int{
+      goal_num_dims - input_num_dims,
+  };
+
+  return TensorDims{
+      ff_ordered_concat(ff_ordered_of(repeat_element(num_new_dims, 1_p)),
+                        input.ff_ordered),
   };
 }
 

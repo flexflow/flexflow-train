@@ -8,6 +8,8 @@
 #include "op-attrs/ff_ordered/ff_ordered_slice.h"
 #include "op-attrs/tensor_dims.h"
 #include "op-attrs/tensor_dims_coord.h"
+#include "utils/containers/contains.h"
+#include "utils/containers/is_subseteq_of.h"
 #include <cmath>
 
 namespace FlexFlow {
@@ -261,15 +263,15 @@ GenericTensorAccessorW
 template <DataType DT>
 struct CPUTensorAccessorReduce {
   void operator()(GenericTensorAccessorR const &input,
-                  ff_dim_t reduction_dim,
+                  std::set<ff_dim_t> const &reduction_dims,
                   GenericTensorAccessorW const &output) {
     fill_with_zeros(output);
 
     for (TensorDimsCoord const &input_coord :
          get_tensor_dims_coord_set(input.shape.dims)) {
       TensorDimsCoord output_coord = tensor_dims_coord_drop_dims(
-          input_coord, [&](ff_dim_t input_coord_dim) {
-            return input_coord_dim == reduction_dim;
+          input_coord, [&](ff_dim_t dim_idx) -> bool {
+            return contains(reduction_dims, dim_idx);
           });
 
       output.at<DT>(output_coord) += input.at<DT>(input_coord);
@@ -277,31 +279,30 @@ struct CPUTensorAccessorReduce {
   }
 };
 
-static TensorShape get_reduce_output_shape(TensorShape const &input_shape,
-                                           ff_dim_t reduction_dim) {
-  ASSERT(tensor_dims_has_dim(input_shape.dims, reduction_dim),
-         input_shape.dims,
-         reduction_dim);
+static TensorShape
+    get_reduce_output_shape(TensorShape const &input_shape,
+                            std::set<ff_dim_t> const &reduction_dims) {
+  {
+    std::set<ff_dim_t> input_dim_idxs = get_ff_dim_t_set(input_shape.dims);
+
+    ASSERT(is_subseteq_of(reduction_dims, input_dim_idxs));
+  }
 
   return TensorShape{
-      TensorDims{
-          ff_ordered_concat(
-              ff_ordered_slice(
-                  input_shape.dims.ff_ordered, ff_dim_t{0_n}, reduction_dim),
-              ff_ordered_slice(input_shape.dims.ff_ordered,
-                               ff_dim_t{reduction_dim.value + 1_n},
-                               std::nullopt)),
-      },
+      tensor_dims_drop_dims(input_shape.dims,
+                            [&](ff_dim_t dim_idx) -> bool {
+                              return contains(reduction_dims, dim_idx);
+                            }),
       input_shape.data_type,
   };
 }
 
 void tensor_accessor_reduce_to(GenericTensorAccessorR const &input,
-                               ff_dim_t reduction_dim,
+                               std::set<ff_dim_t> const &reduction_dims,
                                GenericTensorAccessorW const &output) {
 
   TensorShape output_shape = get_reduce_output_shape(
-      get_tensor_shape_for_accessor_r(input), reduction_dim);
+      get_tensor_shape_for_accessor_r(input), reduction_dims);
   ASSERT(get_tensor_shape_for_accessor_r(output) == output_shape);
 
   Allocator cpu_allocator = create_local_cpu_memory_allocator();
@@ -312,23 +313,23 @@ void tensor_accessor_reduce_to(GenericTensorAccessorR const &input,
       cpu_allocator.allocate_tensor(output_shape);
 
   DataTypeDispatch1<CPUTensorAccessorReduce>{}(
-      input.shape.data_type, input_cpu, reduction_dim, output_cpu);
+      input.shape.data_type, input_cpu, reduction_dims, output_cpu);
 
   copy_accessor_data_to_l_from_r_strict(output, output_cpu);
 }
 
 GenericTensorAccessorW
     tensor_accessor_reduce(GenericTensorAccessorR const &input,
-                           ff_dim_t reduction_dim,
+                           std::set<ff_dim_t> const &reduction_dims,
                            Allocator &output_allocator) {
 
   TensorShape output_shape = get_reduce_output_shape(
-      get_tensor_shape_for_accessor_r(input), reduction_dim);
+      get_tensor_shape_for_accessor_r(input), reduction_dims);
 
   GenericTensorAccessorW output =
       output_allocator.allocate_tensor(output_shape);
 
-  tensor_accessor_reduce_to(input, reduction_dim, output);
+  tensor_accessor_reduce_to(input, reduction_dims, output);
 
   return output;
 }

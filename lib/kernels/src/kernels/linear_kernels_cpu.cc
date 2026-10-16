@@ -87,8 +87,9 @@ void linear_cpu_backward_kernel(
       projection_grad);
 
   if (bias_grad.has_value()) {
-    tensor_accessor_reduce_to(
-        processed_output_grad.value(), ff_dim_t{0_n}, bias_grad.value());
+    tensor_accessor_reduce_to(processed_output_grad.value(),
+                              std::set{ff_dim_t{0_n}},
+                              bias_grad.value());
   }
 }
 

@@ -256,4 +256,17 @@ MinimalDimDomain<parallel_tensor_dim_idx_t>
       dim_domain_from_parallel_tensor_dim_degrees(dim_degrees));
 }
 
+ParallelTensorDimDegrees
+    parallel_tensor_dim_degrees_from_bounded_orthotope_components(
+        BoundedComponent const &sum_component,
+        BoundedComponent const &discard_copy_component,
+        OrthotopeBoundedCoord const &shard_components) {
+  return ParallelTensorDimDegrees{
+      /*sum_degree=*/SumDegree{sum_component.get_bound()},
+      /*discard_copy_degree=*/
+      DiscardCopyDegree{discard_copy_component.get_bound()},
+      /*shard_degrees=*/ff_ordered_of(shard_components.get_bounds().dims),
+  };
+}
+
 } // namespace FlexFlow

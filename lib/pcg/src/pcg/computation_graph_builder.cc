@@ -1,6 +1,7 @@
 #include "pcg/computation_graph_builder.h"
 #include "op-attrs/computation_graph_op_attrs.h"
 #include "op-attrs/ff_ordered/ff_ordered_of.h"
+#include "op-attrs/ff_ordered/ff_ordered_zip_with_strict.h"
 #include "op-attrs/get_incoming_tensor_roles.h"
 #include "op-attrs/get_op_type.h"
 #include "op-attrs/ops/attention.h"
@@ -208,7 +209,20 @@ tensor_guid_t ComputationGraphBuilder::broadcast(tensor_guid_t const &input,
          input_shape.dims,
          target_dims);
 
-  BroadcastAttrs attrs = BroadcastAttrs{target_dims};
+  BroadcastAttrs attrs = BroadcastAttrs{
+      /*dimension_scaling_factors=*/ff_ordered_zip_with_strict(
+          lift_to_num_dims(input_shape.dims, get_num_dims(target_dims))
+              .ff_ordered,
+          target_dims.ff_ordered,
+          [&](positive_int input_dim_size,
+              positive_int target_dim_size) -> positive_int {
+            ASSERT(input_dim_size == 1 || input_dim_size == target_dim_size);
+
+            return positive_int{
+                target_dim_size / input_dim_size,
+            };
+          }),
+  };
 
   LayerAttrs layer = LayerAttrs{ComputationGraphOpAttrs{attrs}, name};
 
