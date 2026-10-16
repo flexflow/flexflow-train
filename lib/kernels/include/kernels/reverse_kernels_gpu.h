@@ -5,18 +5,18 @@
 #include "kernels/device.h"
 #include "op-attrs/ops/reverse_attrs.dtg.h"
 
-namespace FlexFlow::Kernels::Reverse {
+namespace FlexFlow {
 
-void gpu_forward_kernel(ffStream_t stream,
-                        GenericTensorAccessorR const &input_accessor,
-                        GenericTensorAccessorW &output_accessor,
-                        ReverseAttrs const &);
+void reverse_gpu_forward_kernel(ffStream_t stream,
+                                ReverseAttrs const &attrs,
+                                GenericTensorAccessorR const &input,
+                                GenericTensorAccessorW const &output);
 
-void gpu_backward_kernel(ffStream_t stream,
-                         GenericTensorAccessorR const &output_accessor,
-                         GenericTensorAccessorW &input_accessor,
-                         ReverseAttrs const &);
+void reverse_gpu_backward_kernel(ffStream_t stream,
+                                 ReverseAttrs const &attrs,
+                                 GenericTensorAccessorR const &output_grad,
+                                 GenericTensorAccessorW const &input_grad);
 
-} // namespace FlexFlow::Kernels::Reverse
+} // namespace FlexFlow
 
 #endif

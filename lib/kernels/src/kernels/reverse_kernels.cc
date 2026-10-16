@@ -2,32 +2,31 @@
 #include "kernels/reverse_kernels_cpu.h"
 #include "kernels/reverse_kernels_gpu.h"
 
-namespace FlexFlow::Kernels::Reverse {
+namespace FlexFlow {
 
-void forward_kernel(device_stream_t const &stream,
-                    GenericTensorAccessorR const &input_accessor,
-                    GenericTensorAccessorW &output_accessor,
-                    ReverseAttrs const &attrs) {
+void reverse_forward_kernel(device_stream_t const &stream,
+                            ReverseAttrs const &attrs,
+                            GenericTensorAccessorR const &input,
+                            GenericTensorAccessorW const &output) {
   if (stream.is_gpu()) {
-    gpu_forward_kernel(
-        stream.require_gpu(), input_accessor, output_accessor, attrs);
+    reverse_gpu_forward_kernel(stream.require_gpu(), attrs, input, output);
   } else {
     ASSERT(stream.is_cpu());
-    cpu_forward_kernel(input_accessor, output_accessor, attrs);
+    reverse_cpu_forward_kernel(attrs, input, output);
   }
 }
 
-void backward_kernel(device_stream_t const &stream,
-                     GenericTensorAccessorR const &output_accessor,
-                     GenericTensorAccessorW &input_accessor,
-                     ReverseAttrs const &attrs) {
+void reverse_backward_kernel(device_stream_t const &stream,
+                             ReverseAttrs const &attrs,
+                             GenericTensorAccessorR const &output_grad,
+                             GenericTensorAccessorW const &input_grad) {
   if (stream.is_gpu()) {
-    gpu_backward_kernel(
-        stream.require_gpu(), output_accessor, input_accessor, attrs);
+    reverse_gpu_backward_kernel(
+        stream.require_gpu(), attrs, output_grad, input_grad);
   } else {
     ASSERT(stream.is_cpu());
-    cpu_backward_kernel(output_accessor, input_accessor, attrs);
+    reverse_cpu_backward_kernel(attrs, output_grad, input_grad);
   }
 }
 
-} // namespace FlexFlow::Kernels::Reverse
+} // namespace FlexFlow

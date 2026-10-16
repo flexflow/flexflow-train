@@ -17,6 +17,7 @@
 #include "op-attrs/ops/reduction.h"
 #include "op-attrs/ops/repartition.h"
 #include "op-attrs/ops/replicate.h"
+#include "op-attrs/ops/reverse.h"
 #include "op-attrs/ops/softmax.h"
 #include "op-attrs/ops/split.h"
 #include "op-attrs/ops/transpose.h"
@@ -217,6 +218,12 @@ StandardOperatorTaskGroup get_standard_operator_task_group(
             require_only_key(input_dim_degree_binding, TensorSlotName::INPUT);
 
         return reduce_get_task_group(attrs, input_dim_degrees);
+      },
+      [&](ReverseAttrs const &attrs) -> StandardOperatorTaskGroup {
+        ParallelTensorDimDegrees input_dim_degrees =
+            require_only_key(input_dim_degree_binding, TensorSlotName::INPUT);
+
+        return reverse_get_task_group(attrs, input_dim_degrees);
       },
       [&](SoftmaxAttrs const &attrs) -> StandardOperatorTaskGroup {
         ParallelTensorDimDegrees input_dim_degrees =

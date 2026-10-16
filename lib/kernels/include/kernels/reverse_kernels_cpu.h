@@ -4,16 +4,16 @@
 #include "kernels/accessor.h"
 #include "op-attrs/ops/reverse_attrs.dtg.h"
 
-namespace FlexFlow::Kernels::Reverse {
+namespace FlexFlow {
 
-void cpu_forward_kernel(GenericTensorAccessorR const &input_accessor,
-                        GenericTensorAccessorW &output_accessor,
-                        ReverseAttrs const &);
+void reverse_cpu_forward_kernel(ReverseAttrs const &attrs,
+                                GenericTensorAccessorR const &input,
+                                GenericTensorAccessorW const &output);
 
-void cpu_backward_kernel(GenericTensorAccessorR const &output_accessor,
-                         GenericTensorAccessorW &input_accessor,
-                         ReverseAttrs const &);
+void reverse_cpu_backward_kernel(ReverseAttrs const &attrs,
+                                 GenericTensorAccessorR const &output_grad,
+                                 GenericTensorAccessorW const &input_grad);
 
-} // namespace FlexFlow::Kernels::Reverse
+} // namespace FlexFlow
 
 #endif // _FLEXFLOW_OPS_KERNELS_REVERSE_KERNELS_CPU_H

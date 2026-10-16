@@ -10,7 +10,7 @@
 using namespace ::FlexFlow;
 
 TEST_SUITE(FF_TEST_SUITE) {
-  TEST_CASE("Reverse::cpu_forward_kernel") {
+  TEST_CASE("reverse_cpu_forward_kernel") {
     Allocator cpu_allocator = create_local_cpu_memory_allocator();
 
     GenericTensorAccessorR input = create_3d_accessor_r_with_contents<int32_t>(
@@ -52,7 +52,7 @@ TEST_SUITE(FF_TEST_SUITE) {
               },
               cpu_allocator);
 
-      Kernels::Reverse::cpu_forward_kernel(input, result, attrs);
+      reverse_cpu_forward_kernel(attrs, input, result);
 
       CHECK_MESSAGE(accessors_are_equal(result, correct),
                     check_kv("result=", format_accessor_w_contents(result)));
@@ -77,7 +77,7 @@ TEST_SUITE(FF_TEST_SUITE) {
               },
               cpu_allocator);
 
-      Kernels::Reverse::cpu_forward_kernel(input, result, attrs);
+      reverse_cpu_forward_kernel(attrs, input, result);
 
       CHECK_MESSAGE(accessors_are_equal(result, correct),
                     check_kv("result", format_accessor_w_contents(result)));
@@ -102,14 +102,14 @@ TEST_SUITE(FF_TEST_SUITE) {
               },
               cpu_allocator);
 
-      Kernels::Reverse::cpu_forward_kernel(input, result, attrs);
+      reverse_cpu_forward_kernel(attrs, input, result);
 
       CHECK_MESSAGE(accessors_are_equal(result, correct),
                     check_kv("result", format_accessor_w_contents(result)));
     }
   }
 
-  TEST_CASE("Reverse::cpu_backward_kernel") {
+  TEST_CASE("reverse_cpu_backward_kernel") {
     Allocator cpu_allocator = create_local_cpu_memory_allocator();
 
     GenericTensorAccessorR input = create_3d_accessor_r_with_contents<int32_t>(
@@ -151,7 +151,7 @@ TEST_SUITE(FF_TEST_SUITE) {
               },
               cpu_allocator);
 
-      Kernels::Reverse::cpu_forward_kernel(input, result, attrs);
+      reverse_cpu_backward_kernel(attrs, input, result);
 
       CHECK_MESSAGE(accessors_are_equal(result, correct),
                     check_kv("result", format_accessor_w_contents(result)));
@@ -176,7 +176,7 @@ TEST_SUITE(FF_TEST_SUITE) {
               },
               cpu_allocator);
 
-      Kernels::Reverse::cpu_forward_kernel(input, result, attrs);
+      reverse_cpu_backward_kernel(attrs, input, result);
 
       CHECK_MESSAGE(accessors_are_equal(result, correct),
                     check_kv("result", format_accessor_w_contents(result)));
@@ -201,7 +201,7 @@ TEST_SUITE(FF_TEST_SUITE) {
               },
               cpu_allocator);
 
-      Kernels::Reverse::cpu_forward_kernel(input, result, attrs);
+      reverse_cpu_backward_kernel(attrs, input, result);
 
       CHECK_MESSAGE(accessors_are_equal(result, correct),
                     check_kv("result", format_accessor_w_contents(result)));

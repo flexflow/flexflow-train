@@ -2,13 +2,13 @@
 #include "kernels/datatype_dispatch.h"
 #include <vector>
 
-namespace FlexFlow::Kernels::Reverse {
+namespace FlexFlow {
 
 template <DataType DT>
 struct CPUReverseForwardKernel {
-  void operator()(GenericTensorAccessorR const &input,
-                  GenericTensorAccessorW &output,
-                  ReverseAttrs const &attrs) {
+  void operator()(ReverseAttrs const &attrs,
+                  GenericTensorAccessorR const &input,
+                  GenericTensorAccessorW const &output) {
     positive_int reverse_axis_size = dim_at_idx(input.shape.dims, attrs.axis);
 
     for (TensorDimsCoord const &input_coord :
@@ -26,22 +26,18 @@ struct CPUReverseForwardKernel {
   }
 };
 
-void cpu_forward_kernel(GenericTensorAccessorR const &input_accessor,
-                        GenericTensorAccessorW &output_accessor,
-                        ReverseAttrs const &attrs) {
-
+void reverse_cpu_forward_kernel(ReverseAttrs const &attrs,
+                                GenericTensorAccessorR const &input,
+                                GenericTensorAccessorW const &output) {
   DataTypeDispatch1<CPUReverseForwardKernel>{}(
-      input_accessor.shape.data_type, input_accessor, output_accessor, attrs);
+      input.shape.data_type, attrs, input, output);
 }
 
-void cpu_backward_kernel(GenericTensorAccessorR const &output_grad_accessor,
-                         GenericTensorAccessorW &input_grad_accessor,
-                         ReverseAttrs const &attrs) {
+void reverse_cpu_backward_kernel(ReverseAttrs const &attrs,
+                                 GenericTensorAccessorR const &output_grad,
+                                 GenericTensorAccessorW const &input_grad) {
   DataTypeDispatch1<CPUReverseForwardKernel>{}(
-      output_grad_accessor.shape.data_type,
-      output_grad_accessor,
-      input_grad_accessor,
-      attrs);
+      output_grad.shape.data_type, attrs, output_grad, input_grad);
 }
 
-} // namespace FlexFlow::Kernels::Reverse
+} // namespace FlexFlow

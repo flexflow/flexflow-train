@@ -1,17 +1,62 @@
 #include "op-attrs/ops/reverse.h"
+#include "op-attrs/parallel_tensor_dim_degrees.h"
+#include "op-attrs/parallel_tensor_dim_idx_t.h"
+#include "op-attrs/parallel_tensor_dims.h"
+#include "op-attrs/parallel_tensor_shape.h"
+#include "op-attrs/task_space_coordinate.h"
+#include "op-attrs/tensor_dims.h"
 #include "utils/not_implemented.h"
 
 namespace FlexFlow {
 
-TensorShape reverse_get_output_shape(ReverseAttrs const &,
-                                     TensorShape const &) {
-  NOT_IMPLEMENTED();
+TensorShape reverse_get_output_shape(ReverseAttrs const &attrs,
+                                     TensorShape const &input_shape) {
+  ASSERT(tensor_dims_has_dim(input_shape.dims, attrs.axis));
+
+  return input_shape;
 }
 
-ParallelTensorShape
-    reverse_get_output_parallel_shape(ReverseAttrs const &attrs,
-                                      ParallelTensorShape const &input_shape) {
-  NOT_IMPLEMENTED();
+ParallelTensorDimDegrees reverse_get_output_parallel_dim_degrees(
+    ReverseAttrs const &attrs,
+    ParallelTensorDimDegrees const &input_dim_degrees) {
+  ASSERT(get_degree_for_parallel_tensor_dim_idx(
+             input_dim_degrees, shard_dim_idx(attrs.axis)) == 1_p);
+
+  return input_dim_degrees;
+}
+
+StandardOperatorTaskGroup
+    reverse_get_task_group(ReverseAttrs const &attrs,
+                           ParallelTensorDimDegrees const &input_degrees) {
+  ParallelTensorDimDegrees output_degrees =
+      reverse_get_output_parallel_dim_degrees(attrs, input_degrees);
+
+  return StandardOperatorTaskGroup{
+      transform(get_parallel_tensor_space_coordinates(input_degrees),
+                [&](ParallelTensorSpaceCoordinate const &input_coord)
+                    -> GenericOperatorTaskShardBinding {
+                  ParallelTensorSpaceCoordinate output_coord = input_coord;
+
+                  ASSERT(parallel_tensor_space_contains_coord(output_degrees,
+                                                              output_coord));
+
+                  return GenericOperatorTaskShardBinding{
+                      /*tensor_corods=*/{
+                          {
+                              TensorSlotName::INPUT,
+                              input_coord,
+                          },
+                          {
+                              TensorSlotName::OUTPUT,
+                              output_coord,
+                          },
+                      },
+                      /*task_coord=*/
+                      task_coord_matching_parallel_tensor_space_coordinate(
+                          output_coord, output_degrees),
+                  };
+                }),
+  };
 }
 
 } // namespace FlexFlow
