@@ -13,6 +13,13 @@ GenericOperatorShardBinding
     generic_operator_shard_signature_instance_for_generic_operator_task_group(
         GenericOperatorTaskGroup const &);
 
+[[nodiscard]] OperatorTaskSpace task_space_for_generic_operator_task_group(
+    GenericOperatorTaskGroup const &);
+
+OperatorSpaceToParallelTensorSpaceMapping
+    generic_operator_task_group_get_operator_to_ptensor_mapping(
+        GenericOperatorTaskGroup const &, TensorSlotName);
+
 } // namespace FlexFlow
 
 #endif

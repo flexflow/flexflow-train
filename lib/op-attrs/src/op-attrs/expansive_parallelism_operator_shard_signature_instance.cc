@@ -50,6 +50,46 @@ ExpansiveParallelismOperatorShardSignatureInstance
   return ExpansiveParallelismOperatorShardSignatureInstance{binding_set};
 }
 
+std::optional<ExpansiveParallelismOperatorShardSignatureInstance>
+    ExpansiveParallelismOperatorShardSignatureInstance::try_from_binding_set(
+        std::set<ParallelismOperatorShardBinding> const &binding_set) {
+  BinaryRelation<ParallelTensorSpaceCoordinate, ParallelTensorSpaceCoordinate>
+      coord_relation = BinaryRelation<ParallelTensorSpaceCoordinate,
+                                      ParallelTensorSpaceCoordinate>{
+          transform(binding_set,
+                    [&](ParallelismOperatorShardBinding const &b)
+                        -> std::pair<ParallelTensorSpaceCoordinate,
+                                     ParallelTensorSpaceCoordinate> {
+                      return std::pair{
+                          b.input_coord,
+                          b.output_coord,
+                      };
+                    }),
+      };
+
+  if (!parallel_tensor_coord_set_is_orthotopic(coord_relation.right_values())) {
+    return std::nullopt;
+  }
+
+  if (!parallel_tensor_coord_set_is_orthotopic(coord_relation.left_values())) {
+    return std::nullopt;
+  }
+
+  BinaryRelation<DimCoord<parallel_tensor_dim_idx_t>,
+                 DimCoord<parallel_tensor_dim_idx_t>>
+      dim_coord_relation = binary_relation_transform_l_and_r(
+          coord_relation,
+          dim_coord_from_parallel_tensor_space_coord,
+          dim_coord_from_parallel_tensor_space_coord);
+
+  if (!is_right_k_unique_for_exactly_one_dimension(dim_coord_relation)) {
+    return std::nullopt;
+  }
+
+  return ExpansiveParallelismOperatorShardSignatureInstance::from_binding_set(
+      binding_set);
+}
+
 bool ExpansiveParallelismOperatorShardSignatureInstance::operator==(
     ExpansiveParallelismOperatorShardSignatureInstance const &other) const {
   return this->tie() == other.tie();

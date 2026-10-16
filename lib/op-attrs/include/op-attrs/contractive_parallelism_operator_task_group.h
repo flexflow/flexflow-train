@@ -3,7 +3,8 @@
 
 #include "op-attrs/contractive_parallelism_operator_shard_signature_instance.h"
 #include "op-attrs/contractive_parallelism_operator_task_shard_binding.dtg.h"
-#include "op-attrs/parallelism_operator_task_group.h"
+#include "op-attrs/operator_space_to_parallel_tensor_space_mapping.dtg.h"
+#include "op-attrs/operator_task_space.dtg.h"
 #include <fmt/format.h>
 #include <nlohmann/json.hpp>
 
@@ -15,6 +16,10 @@ public:
 
   static ContractiveParallelismOperatorTaskGroup from_binding_set(
       std::set<ContractiveParallelismOperatorTaskShardBinding> const &);
+
+  static std::optional<ContractiveParallelismOperatorTaskGroup>
+      try_from_binding_set(
+          std::set<ContractiveParallelismOperatorTaskShardBinding> const &);
 
   [[nodiscard]] bool
       operator==(ContractiveParallelismOperatorTaskGroup const &) const;
@@ -33,9 +38,6 @@ public:
   [[nodiscard]] std::set<ContractiveParallelismOperatorTaskShardBinding> const &
       get_binding_set() const;
 
-  [[nodiscard]] ParallelismOperatorTaskGroup
-      as_parallelism_operator_task_group() const;
-
   ContractiveParallelismOperatorShardSignatureInstance
       get_shard_signature_instance() const;
 
@@ -53,6 +55,21 @@ private:
 
   friend struct ::std::hash<ContractiveParallelismOperatorTaskGroup>;
 };
+
+OperatorTaskSpace task_space_for_contractive_parallelism_operator_task_group(
+    ContractiveParallelismOperatorTaskGroup const &);
+
+OperatorSpaceToParallelTensorSpaceMapping
+    contractive_parallelism_operator_task_group_get_operator_to_ptensor_mapping(
+        ContractiveParallelismOperatorTaskGroup const &, TensorSlotName);
+
+OperatorSpaceToParallelTensorSpaceMapping
+    contractive_parallelism_operator_task_group_get_operator_to_input_ptensor_mapping(
+        ContractiveParallelismOperatorTaskGroup const &);
+
+OperatorSpaceToParallelTensorSpaceMapping
+    contractive_parallelism_operator_task_group_get_operator_to_output_ptensor_mapping(
+        ContractiveParallelismOperatorTaskGroup const &);
 
 nlohmann::json format_as(ContractiveParallelismOperatorTaskGroup const &);
 std::ostream &operator<<(std::ostream &,

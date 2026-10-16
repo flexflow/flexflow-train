@@ -2,14 +2,18 @@
 #include "compiler/machine_mapping/machine_view_2d_dimension.dtg.h"
 #include "compiler/machine_mapping/start_invariant_machine_view.h"
 #include "compiler/machine_mapping/stride_t.dtg.h"
+#include "op-attrs/generic_operator_task_group.h"
 #include "op-attrs/get_operator_space_to_parallel_tensor_space_mappings.h"
+#include "op-attrs/get_operator_task_group.h"
 #include "op-attrs/get_operator_task_space.h"
 #include "op-attrs/operator_space_to_parallel_tensor_space_mapping.h"
 #include "op-attrs/operator_task_space.dtg.h"
 #include "op-attrs/operator_task_space.h"
 #include "op-attrs/parallel_tensor_dim_degrees.h"
+#include "op-attrs/shape_inference.h"
 #include "op-attrs/task_space_coordinate.h"
 #include "op-attrs/tensor_role.dtg.h"
+#include "pcg/machine_compute_resource_slice.h"
 #include "pcg/machine_compute_specification.h"
 #include "pcg/machine_space_coordinate.dtg.h"
 #include "pcg/machine_specification.dtg.h"
@@ -21,6 +25,7 @@
 #include "utils/containers/count.h"
 #include "utils/containers/filter.h"
 #include "utils/containers/get_only.h"
+#include "utils/containers/merge_disjoint_maps.h"
 #include "utils/containers/scanl.h"
 #include "utils/containers/sum.h"
 #include "utils/containers/transform.h"
@@ -140,65 +145,35 @@ MachineView
       coord, {}, {});
 }
 
-static GenericOperatorShardBinding
-    generic_operator_mapped_shard_binding_from_machine_view(
-        ComputationGraphOpAttrs const &op_attrs,
-        std::map<TensorSlotName, ParallelTensorDimDegrees> const
-            &inputs_dim_degrees,
-        MachineView const &machine_view,
-        MachineComputeResourceSlice const &machine_space,
-        MachineSpaceCoordinate const &machine_space_coord) {
-
-  OperatorTaskSpace op_task_space =
-      get_operator_task_space(op_attrs, inputs_dim_degrees);
-
-  TaskSpaceCoordinate task_space_coord =
-      mv_task_space_coord_for_machine_space_coord(
-          machine_space, machine_view, op_task_space, machine_space_coord);
-
-  std::map<TensorSlotName, OperatorSpaceToParallelTensorSpaceMapping> mappings =
-      get_operator_to_ptensor_mappings(op_attrs, inputs_dim_degrees);
-
-  std::map<TensorSlotName, ParallelTensorSpaceCoordinate> ptensor_coords =
-      generate_map(
-          keys(inputs_dim_degrees),
-          [&](TensorSlotName const &slot_name)
-              -> ParallelTensorSpaceCoordinate {
-            num_ptensor_shard_dims_t num_shard_dims =
-                get_ptensor_dim_degrees_num_shard_dims(
-                    inputs_dim_degrees.at(slot_name));
-
-            return ptensor_coord_for_task_space_coord(
-                mappings.at(slot_name), task_space_coord, num_shard_dims);
-          });
-
-  return GenericOperatorShardBinding{
-      /*tensor_coords=*/ptensor_coords,
-  };
-}
-
 GenericOperatorMappedTaskGroup
     generic_operator_mapped_task_group_from_machine_view(
-        ComputationGraphOpAttrs const &op_attrs,
+        PCGOperatorAttrs const &op_attrs,
         std::map<TensorSlotName, ParallelTensorDimDegrees> const
             &inputs_dim_degrees,
         MachineComputeResourceSlice const &machine_space,
         MachineView const &machine_view) {
 
+  GenericOperatorTaskGroup op_task_group =
+      get_generic_operator_task_group(op_attrs, inputs_dim_degrees);
+
   OperatorTaskSpace op_task_space =
-      get_operator_task_space(op_attrs, inputs_dim_degrees);
+      task_space_for_generic_operator_task_group(op_task_group);
 
   return GenericOperatorMappedTaskGroup{
       generate_bidict(
           get_machine_space_coordinates(
               op_task_space, machine_space, machine_view),
-          [&](MachineSpaceCoordinate const &machine_space_coord) {
-            return generic_operator_mapped_shard_binding_from_machine_view(
-                op_attrs,
-                inputs_dim_degrees,
-                machine_view,
-                machine_space,
-                machine_space_coord);
+          [&](MachineSpaceCoordinate const &machine_space_coord)
+              -> GenericOperatorShardBinding {
+            TaskSpaceCoordinate task_space_coord =
+                mv_task_space_coord_for_machine_space_coord(
+                    machine_space,
+                    machine_view,
+                    op_task_space,
+                    machine_space_coord);
+
+            return generic_op_task_group_get_binding_for_task_space_coord(
+                op_task_group, task_space_coord);
           }),
   };
 }

@@ -1,7 +1,9 @@
 #include "op-attrs/generic_operator_task_group.h"
 #include "op-attrs/generic_operator_shard_binding.h"
 #include "op-attrs/parallelism_operator_shard_binding.h"
+#include "op-attrs/parallelism_operator_task_group.h"
 #include "op-attrs/parallelism_operator_task_shard_binding.h"
+#include "op-attrs/standard_operator_task_group.h"
 #include "utils/overload.h"
 
 namespace FlexFlow {
@@ -61,6 +63,39 @@ GenericOperatorShardBinding
                   parallelism_operator_shard_binding_from_task_shard_binding(
                       b));
             }));
+      },
+  });
+}
+
+OperatorTaskSpace task_space_for_generic_operator_task_group(
+    GenericOperatorTaskGroup const &task_group) {
+  return task_group.visit<OperatorTaskSpace>(overload{
+      [&](StandardOperatorTaskGroup const &standard_op_task_group)
+          -> OperatorTaskSpace {
+        return task_space_for_standard_operator_task_group(
+            standard_op_task_group);
+      },
+      [&](ParallelismOperatorTaskGroup const &parallelism_op_task_group)
+          -> OperatorTaskSpace {
+        return task_space_for_parallelism_operator_task_group(
+            parallelism_op_task_group);
+      },
+  });
+}
+
+OperatorSpaceToParallelTensorSpaceMapping
+    generic_operator_task_group_get_operator_to_ptensor_mapping(
+        GenericOperatorTaskGroup const &task_group, TensorSlotName slot_name) {
+  return task_group.visit<OperatorSpaceToParallelTensorSpaceMapping>(overload{
+      [&](StandardOperatorTaskGroup const &standard_op_task_group)
+          -> OperatorSpaceToParallelTensorSpaceMapping {
+        return standard_operator_task_group_get_operator_to_ptensor_mapping(
+            standard_op_task_group, slot_name);
+      },
+      [&](ParallelismOperatorTaskGroup const &parallelism_op_task_group)
+          -> OperatorSpaceToParallelTensorSpaceMapping {
+        return parallelism_operator_task_group_get_operator_to_ptensor_mapping(
+            parallelism_op_task_group, slot_name);
       },
   });
 }

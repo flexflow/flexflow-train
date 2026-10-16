@@ -16,6 +16,10 @@ struct ExpansiveParallelismOperatorShardSignatureInstance {
   static ExpansiveParallelismOperatorShardSignatureInstance from_binding_set(
       std::set<ParallelismOperatorShardBinding> const &binding_set);
 
+  static std::optional<ExpansiveParallelismOperatorShardSignatureInstance>
+      try_from_binding_set(
+          std::set<ParallelismOperatorShardBinding> const &binding_set);
+
   [[nodiscard]] bool operator==(
       ExpansiveParallelismOperatorShardSignatureInstance const &) const;
   [[nodiscard]] bool operator!=(

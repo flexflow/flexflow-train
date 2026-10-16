@@ -15,6 +15,46 @@ ContractiveParallelismOperatorShardSignatureInstance
   return ContractiveParallelismOperatorShardSignatureInstance{shard_bindings};
 }
 
+std::optional<ContractiveParallelismOperatorShardSignatureInstance>
+    ContractiveParallelismOperatorShardSignatureInstance::try_from_binding_set(
+        std::set<ParallelismOperatorShardBinding> const &shard_bindings) {
+  BinaryRelation<ParallelTensorSpaceCoordinate, ParallelTensorSpaceCoordinate>
+      coord_relation = BinaryRelation<ParallelTensorSpaceCoordinate,
+                                      ParallelTensorSpaceCoordinate>{
+          transform(shard_bindings,
+                    [&](ParallelismOperatorShardBinding const &b)
+                        -> std::pair<ParallelTensorSpaceCoordinate,
+                                     ParallelTensorSpaceCoordinate> {
+                      return std::pair{
+                          b.input_coord,
+                          b.output_coord,
+                      };
+                    }),
+      };
+
+  if (!parallel_tensor_coord_set_is_orthotopic(coord_relation.right_values())) {
+    return std::nullopt;
+  }
+
+  if (!parallel_tensor_coord_set_is_orthotopic(coord_relation.left_values())) {
+    return std::nullopt;
+  }
+
+  BinaryRelation<DimCoord<parallel_tensor_dim_idx_t>,
+                 DimCoord<parallel_tensor_dim_idx_t>>
+      dim_coord_relation = binary_relation_transform_l_and_r(
+          coord_relation,
+          dim_coord_from_parallel_tensor_space_coord,
+          dim_coord_from_parallel_tensor_space_coord);
+
+  if (!is_left_k_unique_for_exactly_one_dimension(dim_coord_relation)) {
+    return std::nullopt;
+  }
+
+  return ContractiveParallelismOperatorShardSignatureInstance::from_binding_set(
+      shard_bindings);
+}
+
 ContractiveParallelismOperatorShardSignatureInstance::
     ContractiveParallelismOperatorShardSignatureInstance(
         std::set<ParallelismOperatorShardBinding> const &shard_bindings)

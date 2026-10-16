@@ -88,16 +88,13 @@ std::map<BinaryTreePath, std::optional<MachineSpaceStencil>>
 
         UnmappedRuntimeOnlyOpCostEstimateKey leaf = tree_leaf_map.at(p);
 
-        ComputationGraphOpAttrs leaf_op_attrs =
-            compgraph_op_attrs_from_pcg_op_attrs(leaf.op_attrs).value();
-
         std::map<TensorSlotName, ParallelTensorDimDegrees> leaf_input_degrees =
             map_values(leaf.input_shapes, [](ParallelTensorShape const &s) {
               return get_parallel_degrees(s);
             });
 
         return MachineSpaceStencil{
-            /*operator_task_space=*/get_operator_task_space(leaf_op_attrs,
+            /*operator_task_space=*/get_operator_task_space(leaf.op_attrs,
                                                             leaf_input_degrees),
             /*machine_space=*/machine_space,
             /*machine_view=*/mapping.raw_mapping.at(p),

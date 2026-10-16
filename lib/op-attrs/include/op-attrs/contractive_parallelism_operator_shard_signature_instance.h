@@ -18,6 +18,10 @@ struct ContractiveParallelismOperatorShardSignatureInstance {
   static ContractiveParallelismOperatorShardSignatureInstance from_binding_set(
       std::set<ParallelismOperatorShardBinding> const &shard_bindings);
 
+  static std::optional<ContractiveParallelismOperatorShardSignatureInstance>
+      try_from_binding_set(
+          std::set<ParallelismOperatorShardBinding> const &shard_bindings);
+
   [[nodiscard]] bool operator==(
       ContractiveParallelismOperatorShardSignatureInstance const &) const;
   [[nodiscard]] bool operator!=(

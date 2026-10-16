@@ -72,18 +72,20 @@ ParallelismOperatorTaskGroup get_parallelism_operator_task_group(
     ParallelOpAttrs const &op_attrs,
     ParallelTensorDimDegrees const &input_dim_degrees) {
   return std::visit(
-      overload{[&](ExpansiveParallelOpAttrs const &expansive_op_attrs)
-                   -> ParallelismOperatorTaskGroup {
-                 return get_expansive_parallelism_operator_task_group(
-                            expansive_op_attrs, input_dim_degrees)
-                     .as_parallelism_operator_task_group();
-               },
-               [&](ContractiveParallelOpAttrs const &contractive_op_attrs)
-                   -> ParallelismOperatorTaskGroup {
-                 return get_contractive_parallelism_operator_task_group(
-                            contractive_op_attrs, input_dim_degrees)
-                     .as_parallelism_operator_task_group();
-               }},
+      overload{
+          [&](ExpansiveParallelOpAttrs const &expansive_op_attrs)
+              -> ParallelismOperatorTaskGroup {
+            return parallelism_operator_task_group_from_expansive(
+                get_expansive_parallelism_operator_task_group(
+                    expansive_op_attrs, input_dim_degrees));
+          },
+          [&](ContractiveParallelOpAttrs const &contractive_op_attrs)
+              -> ParallelismOperatorTaskGroup {
+            return parallelism_operator_task_group_from_contractive(
+                get_contractive_parallelism_operator_task_group(
+                    contractive_op_attrs, input_dim_degrees));
+          },
+      },
       parallel_op_attrs_as_expansive_or_contractive(op_attrs));
 }
 

@@ -1,6 +1,8 @@
 #ifndef _FLEXFLOW_LIB_OP_ATTRS_INCLUDE_OP_ATTRS_PARALLELISM_OPERATOR_TASK_GROUP_H
 #define _FLEXFLOW_LIB_OP_ATTRS_INCLUDE_OP_ATTRS_PARALLELISM_OPERATOR_TASK_GROUP_H
 
+#include "op-attrs/contractive_parallelism_operator_task_group.h"
+#include "op-attrs/expansive_parallelism_operator_task_group.h"
 #include "op-attrs/generic_operator_shard_signature_instance.h"
 #include "op-attrs/operator_task_space.dtg.h"
 #include "op-attrs/parallel_tensor_dim_degrees.dtg.h"
@@ -44,6 +46,25 @@ private:
   friend struct ::std::hash<ParallelismOperatorTaskGroup>;
 };
 
+ParallelismOperatorTaskGroup parallelism_operator_task_group_from_expansive(
+    ExpansiveParallelismOperatorTaskGroup const &);
+
+ParallelismOperatorTaskGroup parallelism_operator_task_group_from_contractive(
+    ContractiveParallelismOperatorTaskGroup const &);
+
+std::optional<ExpansiveParallelismOperatorTaskGroup>
+    parallelism_operator_task_group_try_require_expansive(
+        ParallelismOperatorTaskGroup const &);
+
+std::optional<ContractiveParallelismOperatorTaskGroup>
+    parallelism_operator_task_group_try_require_contractive(
+        ParallelismOperatorTaskGroup const &);
+
+std::variant<ExpansiveParallelismOperatorTaskGroup,
+             ContractiveParallelismOperatorTaskGroup>
+    parallelism_operator_task_group_as_expansive_or_contractive(
+        ParallelismOperatorTaskGroup const &);
+
 OperatorTaskSpace task_space_for_parallelism_operator_task_group(
     ParallelismOperatorTaskGroup const &);
 
@@ -55,9 +76,12 @@ ParallelismOperatorShardBinding
     parallelism_op_task_group_get_binding_for_task_space_coord(
         ParallelismOperatorTaskGroup const &, TaskSpaceCoordinate const &);
 
-nlohmann::json format_as(::FlexFlow::ParallelismOperatorTaskGroup const &);
-std::ostream &operator<<(std::ostream &,
-                         ::FlexFlow::ParallelismOperatorTaskGroup const &);
+OperatorSpaceToParallelTensorSpaceMapping
+    parallelism_operator_task_group_get_operator_to_ptensor_mapping(
+        ParallelismOperatorTaskGroup const &, TensorSlotName);
+
+nlohmann::json format_as(ParallelismOperatorTaskGroup const &);
+std::ostream &operator<<(std::ostream &, ParallelismOperatorTaskGroup const &);
 
 } // namespace FlexFlow
 

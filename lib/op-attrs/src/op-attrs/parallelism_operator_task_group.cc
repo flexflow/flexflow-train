@@ -1,4 +1,8 @@
 #include "op-attrs/parallelism_operator_task_group.h"
+#include "op-attrs/contractive_parallelism_operator_task_group.h"
+#include "op-attrs/contractive_parallelism_operator_task_shard_binding.h"
+#include "op-attrs/expansive_parallelism_operator_task_group.h"
+#include "op-attrs/expansive_parallelism_operator_task_shard_binding.h"
 #include "op-attrs/operator_task_space.h"
 #include "op-attrs/parallel_tensor_dim_degrees.h"
 #include "op-attrs/parallel_tensor_space_coordinate.h"
@@ -11,6 +15,7 @@
 #include "utils/containers/filtrans.h"
 #include "utils/containers/get_element_counts.h"
 #include "utils/containers/get_only.h"
+#include "utils/containers/group_by.h"
 #include "utils/containers/map_values.h"
 #include "utils/containers/require_all_same1.h"
 #include "utils/containers/require_two_keys.h"
@@ -19,10 +24,12 @@
 #include "utils/containers/vector_of.h"
 #include "utils/hash/set.h"
 #include "utils/hash/tuple.h"
+#include "utils/nonempty_set/transform_nonempty_set.h"
 #include "utils/nonnegative_int/num_elements.h"
 #include "utils/optional.h"
 #include "utils/orthotope/dim_coord.h"
 #include "utils/orthotope/dim_coord_relation_is_k_unique_for_exactly_one_dimension.h"
+#include "utils/overload.h"
 
 namespace FlexFlow {
 
@@ -141,6 +148,147 @@ std::tuple<std::set<ParallelismOperatorTaskShardBinding> const &>
   return std::tie(this->bindings);
 }
 
+ParallelismOperatorTaskGroup parallelism_operator_task_group_from_expansive(
+    ExpansiveParallelismOperatorTaskGroup const &expansive) {
+  return ParallelismOperatorTaskGroup::from_binding_set(
+      flatmap(expansive.get_binding_set(),
+              task_shard_binding_set_for_expansive_shard_binding));
+}
+
+ParallelismOperatorTaskGroup parallelism_operator_task_group_from_contractive(
+    ContractiveParallelismOperatorTaskGroup const &contractive) {
+  return ParallelismOperatorTaskGroup::from_binding_set(
+      flatmap(contractive.get_binding_set(),
+              task_shard_binding_set_for_contractive_shard_binding));
+}
+
+std::optional<ExpansiveParallelismOperatorTaskGroup>
+    parallelism_operator_task_group_try_require_expansive(
+        ParallelismOperatorTaskGroup const &g) {
+  auto get_input_coord = [&](ParallelismOperatorTaskShardBinding const &b)
+      -> ParallelTensorSpaceCoordinate { return b.input_coord; };
+
+  auto get_task_and_output_coords =
+      [&](ParallelismOperatorTaskShardBinding const &b)
+      -> std::pair<TaskSpaceCoordinate, ParallelTensorSpaceCoordinate> {
+    return std::pair{b.task_coord, b.output_coord};
+  };
+
+  OneToMany<ParallelTensorSpaceCoordinate, ParallelismOperatorTaskShardBinding>
+      by_input_coord = group_by(g.get_shard_bindings(), get_input_coord);
+
+  std::set<ExpansiveParallelismOperatorTaskShardBinding> expansive_binding_set =
+      transform(
+          by_input_coord.right_groups(),
+          [&](nonempty_set<ParallelismOperatorTaskShardBinding> const &bs)
+              -> ExpansiveParallelismOperatorTaskShardBinding {
+            ParallelTensorSpaceCoordinate input_coord =
+                require_all_same1(transform_nonempty_set(bs, get_input_coord));
+
+            std::vector<
+                std::pair<TaskSpaceCoordinate, ParallelTensorSpaceCoordinate>>
+                task_and_output_coords = sorted_by(
+                    transform_nonempty_set(bs, get_task_and_output_coords),
+                    [&](std::pair<TaskSpaceCoordinate,
+                                  ParallelTensorSpaceCoordinate> const &lhs,
+                        std::pair<TaskSpaceCoordinate,
+                                  ParallelTensorSpaceCoordinate> const &rhs)
+                        -> bool { return lhs.first < rhs.first; });
+
+            std::vector<TaskSpaceCoordinate> task_coords =
+                transform(task_and_output_coords,
+                          [&](std::pair<TaskSpaceCoordinate,
+                                        ParallelTensorSpaceCoordinate> const &p)
+                              -> TaskSpaceCoordinate { return p.first; });
+
+            std::vector<ParallelTensorSpaceCoordinate> output_coords =
+                transform(
+                    task_and_output_coords,
+                    [&](std::pair<TaskSpaceCoordinate,
+                                  ParallelTensorSpaceCoordinate> const &p)
+                        -> ParallelTensorSpaceCoordinate { return p.second; });
+
+            return ExpansiveParallelismOperatorTaskShardBinding{
+                /*input_coord=*/input_coord,
+                /*output_coords=*/output_coords,
+                /*task_coords=*/task_coords,
+            };
+          });
+
+  return ExpansiveParallelismOperatorTaskGroup::try_from_binding_set(
+      expansive_binding_set);
+}
+
+std::optional<ContractiveParallelismOperatorTaskGroup>
+    parallelism_operator_task_group_try_require_contractive(
+        ParallelismOperatorTaskGroup const &g) {
+  auto get_input_coord = [&](ParallelismOperatorTaskShardBinding const &b)
+      -> ParallelTensorSpaceCoordinate { return b.input_coord; };
+
+  auto get_task_coord =
+      [&](ParallelismOperatorTaskShardBinding const &b) -> TaskSpaceCoordinate {
+    return b.task_coord;
+  };
+
+  auto get_output_coord = [&](ParallelismOperatorTaskShardBinding const &b)
+      -> ParallelTensorSpaceCoordinate { return b.output_coord; };
+
+  OneToMany<ParallelTensorSpaceCoordinate, ParallelismOperatorTaskShardBinding>
+      by_output_coord = group_by(g.get_shard_bindings(), get_output_coord);
+
+  std::set<ContractiveParallelismOperatorTaskShardBinding>
+      contractive_binding_set = transform(
+          by_output_coord.right_groups(),
+          [&](nonempty_set<ParallelismOperatorTaskShardBinding> const &bs)
+              -> ContractiveParallelismOperatorTaskShardBinding {
+            std::vector<ParallelTensorSpaceCoordinate> input_coords =
+                sorted(transform_nonempty_set(bs, get_input_coord));
+
+            ParallelTensorSpaceCoordinate output_coord =
+                require_all_same1(transform_nonempty_set(bs, get_output_coord));
+
+            TaskSpaceCoordinate task_coord =
+                require_all_same1(transform_nonempty_set(bs, get_task_coord));
+
+            return ContractiveParallelismOperatorTaskShardBinding{
+                /*input_coords=*/input_coords,
+                /*output_coord=*/output_coord,
+                /*task_coord=*/task_coord,
+            };
+          });
+
+  return ContractiveParallelismOperatorTaskGroup::try_from_binding_set(
+      contractive_binding_set);
+}
+
+std::variant<ExpansiveParallelismOperatorTaskGroup,
+             ContractiveParallelismOperatorTaskGroup>
+    parallelism_operator_task_group_as_expansive_or_contractive(
+        ParallelismOperatorTaskGroup const &g) {
+  std::optional<ExpansiveParallelismOperatorTaskGroup> expansive =
+      parallelism_operator_task_group_try_require_expansive(g);
+
+  std::optional<ContractiveParallelismOperatorTaskGroup> contractive =
+      parallelism_operator_task_group_try_require_contractive(g);
+
+  ASSERT(expansive.has_value() != contractive.has_value());
+
+  if (expansive.has_value()) {
+    ASSERT(!contractive.has_value());
+
+    return assert_unwrap(expansive);
+  } else if (contractive.has_value()) {
+    ASSERT(!expansive.has_value());
+
+    return assert_unwrap(contractive);
+  } else {
+    PANIC(fmt::format("Failed to convert ParallelismOperatorTaskGroup to "
+                      "either expansive or contractive: {}. "
+                      "Please report this as a bug.",
+                      g));
+  }
+}
+
 OperatorTaskSpace task_space_for_parallelism_operator_task_group(
     ParallelismOperatorTaskGroup const &task_group) {
   std::set<TaskSpaceCoordinate> task_space_coords = transform(
@@ -193,6 +341,34 @@ ParallelismOperatorShardBinding
                    return std::nullopt;
                  }
                }));
+}
+
+OperatorSpaceToParallelTensorSpaceMapping
+    parallelism_operator_task_group_get_operator_to_ptensor_mapping(
+        ParallelismOperatorTaskGroup const &g, TensorSlotName slot_name) {
+  return std::visit(
+      overload{
+          [&](ExpansiveParallelismOperatorTaskGroup const &expansive)
+              -> OperatorSpaceToParallelTensorSpaceMapping {
+            return expansive_parallelism_operator_task_group_get_operator_to_ptensor_mapping(
+                expansive, slot_name);
+          },
+          [&](ContractiveParallelismOperatorTaskGroup const &contractive)
+              -> OperatorSpaceToParallelTensorSpaceMapping {
+            return contractive_parallelism_operator_task_group_get_operator_to_ptensor_mapping(
+                contractive, slot_name);
+          }},
+      parallelism_operator_task_group_as_expansive_or_contractive(g));
+}
+
+nlohmann::json format_as(ParallelismOperatorTaskGroup const &g) {
+  nlohmann::json j = g;
+  return j;
+}
+
+std::ostream &operator<<(std::ostream &s,
+                         ParallelismOperatorTaskGroup const &g) {
+  return (s << fmt::to_string(g));
 }
 
 } // namespace FlexFlow

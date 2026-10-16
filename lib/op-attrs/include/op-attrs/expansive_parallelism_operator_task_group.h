@@ -3,8 +3,9 @@
 
 #include "op-attrs/expansive_parallelism_operator_shard_signature_instance.h"
 #include "op-attrs/expansive_parallelism_operator_task_shard_binding.dtg.h"
+#include "op-attrs/operator_space_to_parallel_tensor_space_mapping.dtg.h"
+#include "op-attrs/operator_task_space.dtg.h"
 #include "op-attrs/parallel_tensor_dim_degrees.dtg.h"
-#include "op-attrs/parallelism_operator_task_group.h"
 #include <fmt/format.h>
 #include <nlohmann/json.hpp>
 
@@ -16,6 +17,10 @@ public:
 
   static ExpansiveParallelismOperatorTaskGroup from_binding_set(
       std::set<ExpansiveParallelismOperatorTaskShardBinding> const &);
+
+  static std::optional<ExpansiveParallelismOperatorTaskGroup>
+      try_from_binding_set(
+          std::set<ExpansiveParallelismOperatorTaskShardBinding> const &);
 
   [[nodiscard]] bool
       operator==(ExpansiveParallelismOperatorTaskGroup const &) const;
@@ -33,9 +38,6 @@ public:
 
   [[nodiscard]] std::set<ExpansiveParallelismOperatorTaskShardBinding> const &
       get_binding_set() const;
-
-  [[nodiscard]] ParallelismOperatorTaskGroup
-      as_parallelism_operator_task_group() const;
 
   [[nodiscard]] ExpansiveParallelismOperatorShardSignatureInstance
       get_shard_signature_instance() const;
@@ -57,6 +59,21 @@ private:
 
   friend struct ::std::hash<ExpansiveParallelismOperatorTaskGroup>;
 };
+
+OperatorTaskSpace task_space_for_expansive_parallelism_operator_task_group(
+    ExpansiveParallelismOperatorTaskGroup const &);
+
+OperatorSpaceToParallelTensorSpaceMapping
+    expansive_parallelism_operator_task_group_get_operator_to_ptensor_mapping(
+        ExpansiveParallelismOperatorTaskGroup const &, TensorSlotName);
+
+OperatorSpaceToParallelTensorSpaceMapping
+    expansive_parallelism_operator_task_group_get_operator_to_input_ptensor_mapping(
+        ExpansiveParallelismOperatorTaskGroup const &);
+
+OperatorSpaceToParallelTensorSpaceMapping
+    expansive_parallelism_operator_task_group_get_operator_to_output_ptensor_mapping(
+        ExpansiveParallelismOperatorTaskGroup const &);
 
 nlohmann::json format_as(ExpansiveParallelismOperatorTaskGroup const &);
 std::ostream &operator<<(std::ostream &,

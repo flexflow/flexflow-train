@@ -6,6 +6,7 @@
 #include "op-attrs/generic_operator_shard_binding.dtg.h"
 #include "op-attrs/operator_task_space.dtg.h"
 #include "op-attrs/parallel_tensor_dim_degrees.dtg.h"
+#include "op-attrs/pcg_operator_attrs.dtg.h"
 #include "op-attrs/task_space_coordinate.dtg.h"
 #include "pcg/machine_compute_resource_slice.dtg.h"
 #include "pcg/machine_compute_specification.dtg.h"
@@ -57,14 +58,16 @@ MachineView make_single_device_machine_view(MachineSpaceCoordinate const &);
 
 GenericOperatorShardBinding
     generic_operator_mapped_shard_binding_from_machine_view(
-        ComputationGraphOpAttrs const &,
-        std::vector<ParallelTensorDimDegrees> const &,
-        MachineView const &,
-        MachineSpaceCoordinate const &);
+        PCGOperatorAttrs const &op_attrs,
+        std::map<TensorSlotName, ParallelTensorDimDegrees> const
+            &inputs_dim_degrees,
+        MachineView const &machine_view,
+        MachineComputeResourceSlice const &machine_space,
+        MachineSpaceCoordinate const &machine_space_coord);
 
 GenericOperatorMappedTaskGroup
     generic_operator_mapped_task_group_from_machine_view(
-        ComputationGraphOpAttrs const &,
+        PCGOperatorAttrs const &,
         std::map<TensorSlotName, ParallelTensorDimDegrees> const &,
         MachineComputeResourceSlice const &machine_space,
         MachineView const &);
