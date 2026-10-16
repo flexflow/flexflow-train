@@ -142,7 +142,7 @@ std::map<TensorSlotName, ParallelTensorDimDegrees> infer_output_degrees(
         return {
             {
                 TensorSlotName::OUTPUT,
-                dropout_get_output_dim_degrees(attrs, input),
+                dropout_get_output_parallel_dim_degrees(attrs, input),
             },
         };
       },
