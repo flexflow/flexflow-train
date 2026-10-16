@@ -1,0 +1,24 @@
+namespace = "FlexFlow"
+name = "UnresolvedMachineSpaceOffset"
+type = "variant"
+features = [
+  "eq",
+  "ord",
+  "hash",
+  "json",
+  "rapidcheck",
+  "fmt",
+]
+
+includes = [
+  "pcg/machine_space_1d_offset.dtg.h",
+  "pcg/machine_space_2d_offset.dtg.h",
+]
+
+[[values]]
+type = "::FlexFlow::MachineSpace1dOffset"
+key = "1d"
+
+[[values]]
+type = "::FlexFlow::MachineSpace2dOffset"
+key = "2d"

@@ -21,19 +21,19 @@ TEST_SUITE(FF_TEST_SUITE) {
             std::optional<MachineSpecificationDimension> m1 = std::nullopt,
             std::optional<positive_int> stride_2 = std::nullopt,
             std::optional<MachineSpecificationDimension> m2 = std::nullopt) {
-          std::vector<MachineViewDimension> strides;
+          std::vector<MachineView2dDimension> strides;
 
           if (stride_1.has_value()) {
             ASSERT(m1.has_value());
             strides.push_back(
-                MachineViewDimension{stride_t{stride_1.value()}, m1.value()});
+                MachineView2dDimension{stride_t{stride_1.value()}, m1.value()});
           }
 
           if (stride_2.has_value()) {
             ASSERT(stride_1.has_value());
             ASSERT(m2.has_value());
             strides.push_back(
-                MachineViewDimension{stride_t{stride_2.value()}, m2.value()});
+                MachineView2dDimension{stride_t{stride_2.value()}, m2.value()});
           }
 
           return MachineView{
@@ -41,7 +41,11 @@ TEST_SUITE(FF_TEST_SUITE) {
                   start_node_idx,
                   start_device_idx,
               },
-              strides,
+              StartInvariantMachineView{
+                  MachineView2dProjection{
+                      strides,
+                  },
+              },
           };
         };
 

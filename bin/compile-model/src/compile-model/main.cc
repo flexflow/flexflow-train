@@ -259,7 +259,8 @@ int main(int argc, char **argv) {
           select_compiler_algorithm(strategy, cpu, machine_specification);
       SearchResult result =
           optimize(cg, machine_specification, estimator, algorithm);
-      return get_mapped_pcg_from_search_result(result);
+      return get_mapped_pcg_from_search_result(
+          result, machine_specification.compute_specification);
     }
   }();
 

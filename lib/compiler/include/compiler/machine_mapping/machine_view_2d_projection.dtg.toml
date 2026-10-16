@@ -1,0 +1,25 @@
+namespace = "FlexFlow"
+name = "MachineView2dProjection"
+type = "struct"
+features = [
+  "eq",
+  "ord",
+  "hash",
+  "json",
+  "rapidcheck",
+  "fmt",
+]
+
+includes = [
+  "compiler/machine_mapping/machine_view_2d_dimension.dtg.h",
+  "pcg/machine_space_coordinate.dtg.h"
+]
+
+src_includes = [
+  "utils/fmt/vector.h",
+  "utils/hash/vector.h",
+]
+
+[[fields]]
+name = "dimensions"
+type = "std::vector<::FlexFlow::MachineView2dDimension>"

@@ -1,0 +1,17 @@
+namespace = "FlexFlow"
+name = "MachineSpace1dOffset"
+type = "struct"
+features = [
+  "eq",
+  "ord",
+  "hash",
+  "json",
+  "rapidcheck",
+  "fmt",
+]
+
+includes = []
+
+[[fields]]
+name = "offset"
+type = "int"

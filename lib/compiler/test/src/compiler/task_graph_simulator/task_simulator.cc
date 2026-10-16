@@ -6,7 +6,7 @@
 #include "compiler/machine_mapping/machine_mapping_problem_tree/unmapped_op_cost_estimate_key.h"
 #include "compiler/machine_mapping/machine_view.dtg.h"
 #include "compiler/machine_mapping/machine_view.h"
-#include "compiler/machine_mapping/machine_view_dimension.dtg.h"
+#include "compiler/machine_mapping/machine_view_2d_dimension.dtg.h"
 #include "compiler/machine_mapping/stride_t.dtg.h"
 #include "internal/runtime_only_cost_estimator_for_test.h"
 #include "op-attrs/ops/input_attrs.dtg.h"
@@ -63,10 +63,15 @@ TEST_SUITE(FF_TEST_SUITE) {
       parallel_layer_guid_t layer0 = get_source_layer(tensor0);
       parallel_layer_guid_t layer1 = get_source_layer(tensor1);
 
-      std::vector<MachineViewDimension> dims = {};
+      std::vector<MachineView2dDimension> dims = {};
+      StartInvariantMachineView start_invariant_mv =
+          StartInvariantMachineView{MachineView2dProjection{dims}};
+
       ParallelComputationGraph pcg = b.pcg;
-      MachineView mv1 = MachineView{MachineSpaceCoordinate{0_n, 0_n}, dims};
-      MachineView mv2 = MachineView{MachineSpaceCoordinate{0_n, 1_n}, dims};
+      MachineView mv1 =
+          MachineView{MachineSpaceCoordinate{0_n, 0_n}, start_invariant_mv};
+      MachineView mv2 =
+          MachineView{MachineSpaceCoordinate{0_n, 1_n}, start_invariant_mv};
 
       MachineMapping device_mapping = MachineMapping{{
           {layer0, mv1},
@@ -141,13 +146,19 @@ TEST_SUITE(FF_TEST_SUITE) {
       parallel_layer_guid_t layer3 = get_source_layer(tensor3);
 
       ParallelComputationGraph pcg = b.pcg;
-      std::vector<MachineViewDimension> dims = {};
+      std::vector<MachineView2dDimension> dims = {};
+      StartInvariantMachineView start_invariant_mv =
+          StartInvariantMachineView{MachineView2dProjection{dims}};
 
       SUBCASE("all different devices") {
-        MachineView mv0 = MachineView{MachineSpaceCoordinate{0_n, 0_n}, dims};
-        MachineView mv1 = MachineView{MachineSpaceCoordinate{0_n, 1_n}, dims};
-        MachineView mv2 = MachineView{MachineSpaceCoordinate{1_n, 0_n}, dims};
-        MachineView mv3 = MachineView{MachineSpaceCoordinate{1_n, 1_n}, dims};
+        MachineView mv0 =
+            MachineView{MachineSpaceCoordinate{0_n, 0_n}, start_invariant_mv};
+        MachineView mv1 =
+            MachineView{MachineSpaceCoordinate{0_n, 1_n}, start_invariant_mv};
+        MachineView mv2 =
+            MachineView{MachineSpaceCoordinate{1_n, 0_n}, start_invariant_mv};
+        MachineView mv3 =
+            MachineView{MachineSpaceCoordinate{1_n, 1_n}, start_invariant_mv};
 
         MachineMapping device_mapping = MachineMapping{{
             {layer0, mv0},
@@ -200,7 +211,9 @@ TEST_SUITE(FF_TEST_SUITE) {
       }
 
       SUBCASE("all the same device") {
-        MachineView mv = MachineView{MachineSpaceCoordinate{0_n, 0_n}, dims};
+        MachineView mv =
+            MachineView{MachineSpaceCoordinate{0_n, 0_n}, start_invariant_mv};
+
         MachineMapping device_mapping = MachineMapping{{
             {layer0, mv},
             {layer1, mv},

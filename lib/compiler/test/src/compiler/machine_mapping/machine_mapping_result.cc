@@ -11,11 +11,14 @@ TEST_SUITE(FF_TEST_SUITE) {
             /*node_idx=*/0_n,
             /*device_idx=*/0_n,
         },
-        /*dimensions=*/
-        {
-            MachineViewDimension{
-                stride_t{1_p},
-                MachineSpecificationDimension::INTRA_NODE,
+        StartInvariantMachineView{
+            MachineView2dProjection{
+                /*dimensions=*/{
+                    MachineView2dDimension{
+                        stride_t{1_p},
+                        MachineSpecificationDimension::INTRA_NODE,
+                    },
+                },
             },
         },
     };
@@ -25,11 +28,14 @@ TEST_SUITE(FF_TEST_SUITE) {
             /*node_idx=*/0_n,
             /*device_idx=*/0_n,
         },
-        /*dimensions=*/
-        {
-            MachineViewDimension{
-                stride_t{2_p},
-                MachineSpecificationDimension::INTRA_NODE,
+        StartInvariantMachineView{
+            MachineView2dProjection{
+                /*dimensions=*/{
+                    MachineView2dDimension{
+                        stride_t{2_p},
+                        MachineSpecificationDimension::INTRA_NODE,
+                    },
+                },
             },
         },
     };
@@ -190,11 +196,14 @@ TEST_SUITE(FF_TEST_SUITE) {
             /*node_idx=*/0_n,
             /*device_idx=*/0_n,
         },
-        /*dimensions=*/
-        {
-            MachineViewDimension{
-                stride_t{1_p},
-                MachineSpecificationDimension::INTRA_NODE,
+        StartInvariantMachineView{
+            MachineView2dProjection{
+                /*dimensions=*/{
+                    MachineView2dDimension{
+                        stride_t{1_p},
+                        MachineSpecificationDimension::INTRA_NODE,
+                    },
+                },
             },
         },
     };
@@ -204,11 +213,14 @@ TEST_SUITE(FF_TEST_SUITE) {
             /*node_idx=*/0_n,
             /*device_idx=*/0_n,
         },
-        /*dimensions=*/
-        {
-            MachineViewDimension{
-                stride_t{2_p},
-                MachineSpecificationDimension::INTRA_NODE,
+        StartInvariantMachineView{
+            MachineView2dProjection{
+                /*dimensions=*/{
+                    MachineView2dDimension{
+                        stride_t{2_p},
+                        MachineSpecificationDimension::INTRA_NODE,
+                    },
+                },
             },
         },
     };
@@ -282,11 +294,14 @@ TEST_SUITE(FF_TEST_SUITE) {
               /*node_idx=*/3_n,
               /*device_idx=*/0_n,
           },
-          /*dimensions=*/
-          {
-              MachineViewDimension{
-                  stride_t{2_p},
-                  MachineSpecificationDimension::INTRA_NODE,
+          StartInvariantMachineView{
+              MachineView2dProjection{
+                  /*dimensions=*/{
+                      MachineView2dDimension{
+                          stride_t{2_p},
+                          MachineSpecificationDimension::INTRA_NODE,
+                      },
+                  },
               },
           },
       };
@@ -331,11 +346,15 @@ TEST_SUITE(FF_TEST_SUITE) {
             /*node_idx=*/0_n,
             /*device_idx=*/0_n,
         },
-        /*dimensions=*/
-        {
-            MachineViewDimension{
-                stride_t{1_p},
-                MachineSpecificationDimension::INTRA_NODE,
+        StartInvariantMachineView{
+            MachineView2dProjection{
+                /*dimensions=*/
+                {
+                    MachineView2dDimension{
+                        stride_t{1_p},
+                        MachineSpecificationDimension::INTRA_NODE,
+                    },
+                },
             },
         },
     };
@@ -345,11 +364,14 @@ TEST_SUITE(FF_TEST_SUITE) {
             /*node_idx=*/0_n,
             /*device_idx=*/0_n,
         },
-        /*dimensions=*/
-        {
-            MachineViewDimension{
-                stride_t{2_p},
-                MachineSpecificationDimension::INTRA_NODE,
+        StartInvariantMachineView{
+            MachineView2dProjection{
+                /*dimensions=*/{
+                    MachineView2dDimension{
+                        stride_t{2_p},
+                        MachineSpecificationDimension::INTRA_NODE,
+                    },
+                },
             },
         },
     };

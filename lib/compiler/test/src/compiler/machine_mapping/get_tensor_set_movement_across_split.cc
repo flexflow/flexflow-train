@@ -89,30 +89,41 @@ TEST_SUITE(FF_TEST_SUITE) {
     ParallelLayerAddedResult relu_2 = add_parallel_layer(
         pcg, relu_attrs, {{TensorSlotName::INPUT, t_relu_1}}, {});
 
-    MachineView pre_mv1 = MachineView{
-        /*start=*/MachineSpaceCoordinate{
-            /*node_idx=*/0_n,
-            /*device_idx=*/0_n,
-        },
-        /*dimensions=*/
-        {
-            MachineViewDimension{
-                stride_t{1_p},
-                MachineSpecificationDimension::INTRA_NODE,
-            },
-        },
+    MachineComputeResourceSlice machine_space = MachineComputeResourceSlice{
+        /*num_nodes=*/4_p,
+        /*num_devices=*/2_p,
     };
+
+    MachineView pre_mv1 =
+        MachineView{/*start=*/MachineSpaceCoordinate{
+                        /*node_idx=*/0_n,
+                        /*device_idx=*/0_n,
+                    },
+                    StartInvariantMachineView{
+                        MachineView2dProjection{
+                            /*dimensions=*/{
+                                MachineView2dDimension{
+                                    stride_t{1_p},
+                                    MachineSpecificationDimension::INTRA_NODE,
+                                },
+                            },
+                        },
+                    }};
 
     MachineView pre_mv2 = MachineView{
         /*start=*/MachineSpaceCoordinate{
             /*node_idx=*/1_n,
             /*device_idx=*/0_n,
         },
-        /*dimensions=*/
-        {
-            MachineViewDimension{
-                stride_t{1_p},
-                MachineSpecificationDimension::INTRA_NODE,
+        StartInvariantMachineView{
+            MachineView2dProjection{
+                /*dimensions=*/
+                {
+                    MachineView2dDimension{
+                        stride_t{1_p},
+                        MachineSpecificationDimension::INTRA_NODE,
+                    },
+                },
             },
         },
     };
@@ -122,11 +133,14 @@ TEST_SUITE(FF_TEST_SUITE) {
             /*node_idx=*/2_n,
             /*device_idx=*/0_n,
         },
-        /*dimensions=*/
-        {
-            MachineViewDimension{
-                stride_t{1_p},
-                MachineSpecificationDimension::INTRA_NODE,
+        StartInvariantMachineView{
+            MachineView2dProjection{
+                /*dimensions=*/{
+                    MachineView2dDimension{
+                        stride_t{1_p},
+                        MachineSpecificationDimension::INTRA_NODE,
+                    },
+                },
             },
         },
     };
@@ -136,11 +150,14 @@ TEST_SUITE(FF_TEST_SUITE) {
             /*node_idx=*/3_n,
             /*device_idx=*/0_n,
         },
-        /*dimensions=*/
-        {
-            MachineViewDimension{
-                stride_t{1_p},
-                MachineSpecificationDimension::INTRA_NODE,
+        StartInvariantMachineView{
+            MachineView2dProjection{
+                /*dimensions=*/{
+                    MachineView2dDimension{
+                        stride_t{1_p},
+                        MachineSpecificationDimension::INTRA_NODE,
+                    },
+                },
             },
         },
     };
@@ -188,7 +205,11 @@ TEST_SUITE(FF_TEST_SUITE) {
       }};
 
       TensorSetMovement result = get_tensor_set_movement_across_split(
-          pcg_get_transitive_reduction(pcg), split, pre_mapping, post_mapping);
+          pcg_get_transitive_reduction(pcg),
+          machine_space,
+          split,
+          pre_mapping,
+          post_mapping);
 
       TensorSetMovement correct = TensorSetMovement{
           /*edge_to_size=*/{
@@ -248,7 +269,11 @@ TEST_SUITE(FF_TEST_SUITE) {
       }};
 
       TensorSetMovement result = get_tensor_set_movement_across_split(
-          pcg_get_transitive_reduction(pcg), split, pre_mapping, post_mapping);
+          pcg_get_transitive_reduction(pcg),
+          machine_space,
+          split,
+          pre_mapping,
+          post_mapping);
 
       TensorSetMovement correct = TensorSetMovement{
           /*edge_to_size=*/{
@@ -310,6 +335,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
         TensorSetMovement result = get_tensor_set_movement_across_split(
             pcg_get_transitive_reduction(pcg),
+            machine_space,
             split,
             pre_mapping,
             post_mapping);
@@ -355,6 +381,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
         TensorSetMovement result = get_tensor_set_movement_across_split(
             pcg_get_transitive_reduction(pcg),
+            machine_space,
             split,
             pre_mapping,
             post_mapping);
@@ -464,6 +491,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
         TensorSetMovement result = get_tensor_set_movement_across_split(
             pcg_get_transitive_reduction(pcg),
+            machine_space,
             split,
             pre_mapping,
             post_mapping);
@@ -509,6 +537,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
         TensorSetMovement result = get_tensor_set_movement_across_split(
             pcg_get_transitive_reduction(pcg),
+            machine_space,
             split,
             pre_mapping,
             post_mapping);
@@ -546,6 +575,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
         TensorSetMovement result = get_tensor_set_movement_across_split(
             pcg_get_transitive_reduction(pcg),
+            machine_space,
             split,
             pre_mapping,
             post_mapping);
@@ -582,6 +612,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
         TensorSetMovement result = get_tensor_set_movement_across_split(
             pcg_get_transitive_reduction(pcg),
+            machine_space,
             split,
             pre_mapping,
             post_mapping);
@@ -610,6 +641,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
         TensorSetMovement result = get_tensor_set_movement_across_split(
             pcg_get_transitive_reduction(pcg),
+            machine_space,
             split,
             pre_mapping,
             post_mapping);
@@ -629,6 +661,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
         TensorSetMovement result = get_tensor_set_movement_across_split(
             pcg_get_transitive_reduction(pcg),
+            machine_space,
             split,
             pre_mapping,
             post_mapping);

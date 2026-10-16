@@ -1,12 +1,12 @@
 namespace = "FlexFlow"
-name = "MachineSpaceOffset"
+name = "MachineSpace2dOffset"
 type = "struct"
 features = [
   "eq",
   "ord",
   "hash",
   "json",
-  # "rapidcheck",
+  "rapidcheck",
   "fmt",
 ]
 
