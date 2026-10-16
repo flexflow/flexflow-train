@@ -26,9 +26,12 @@ using namespace FlexFlow::Kernels::Gather;
 
 static DeviceSpecificPerDeviceOpState
     init_task_impl(TaskArgumentAccessor const &acc) {
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto index = acc.get_tensor<Permissions::RO>(TensorSlotName::INDEX);
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR index =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INDEX);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
 
   device_handle_t handle = acc.get_ff_handle();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
@@ -59,9 +62,12 @@ static std::optional<milliseconds_t>
   GatherPerDeviceState per_device_state =
       acc.get_per_device_op_state().require_gather().value();
 
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto index = acc.get_tensor<Permissions::RO>(TensorSlotName::INDEX);
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR index =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INDEX);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
 
   return profile(forward_kernel,
                  profiling,
@@ -80,10 +86,12 @@ static std::optional<milliseconds_t>
   GatherPerDeviceState per_device_state =
       acc.get_per_device_op_state().require_gather().value();
 
-  auto output_grad =
+  GenericTensorAccessorR output_grad =
       acc.get_tensor_grad<Permissions::RO>(TensorSlotName::OUTPUT);
-  auto index = acc.get_tensor<Permissions::RO>(TensorSlotName::INDEX);
-  auto input_grad = acc.get_tensor_grad<Permissions::WO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR index =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INDEX);
+  GenericTensorAccessorW input_grad =
+      acc.get_tensor_grad<Permissions::WO>(TensorSlotName::INPUT);
 
   return profile(backward_kernel,
                  profiling,

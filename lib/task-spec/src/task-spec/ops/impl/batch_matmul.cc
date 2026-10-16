@@ -9,9 +9,12 @@ static std::optional<milliseconds_t>
 
   std::optional<ProfilingSettings> profiling = acc.get_profiling_settings();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
-  auto lhs_input = acc.get_tensor<Permissions::RO>(TensorSlotName::LHS_INPUT);
-  auto rhs_input = acc.get_tensor<Permissions::RO>(TensorSlotName::RHS_INPUT);
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR lhs_input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::LHS_INPUT);
+  GenericTensorAccessorR rhs_input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::RHS_INPUT);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
 
   return profile(batch_matmul_forward_kernel,
                  profiling,
@@ -27,16 +30,19 @@ static std::optional<milliseconds_t>
   std::optional<ProfilingSettings> profiling = acc.get_profiling_settings();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
 
-  auto lhs_input = acc.get_tensor<Permissions::RO>(TensorSlotName::LHS_INPUT);
-  auto lhs_input_grad =
+  GenericTensorAccessorR lhs_input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::LHS_INPUT);
+  GenericTensorAccessorW lhs_input_grad =
       acc.get_tensor_grad<Permissions::RW>(TensorSlotName::LHS_INPUT);
 
-  auto rhs_input = acc.get_tensor<Permissions::RO>(TensorSlotName::RHS_INPUT);
-  auto rhs_input_grad =
+  GenericTensorAccessorR rhs_input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::RHS_INPUT);
+  GenericTensorAccessorW rhs_input_grad =
       acc.get_tensor_grad<Permissions::RW>(TensorSlotName::RHS_INPUT);
 
-  auto output = acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT);
-  auto output_grad =
+  GenericTensorAccessorR output =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR output_grad =
       acc.get_tensor_grad<Permissions::RO>(TensorSlotName::OUTPUT);
 
   return profile(batch_matmul_backward_kernel,

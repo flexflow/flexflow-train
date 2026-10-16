@@ -60,13 +60,18 @@ static std::optional<milliseconds_t>
 
 static std::optional<milliseconds_t>
     backward_task_impl(TaskArgumentAccessor const &acc) {
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto gamma = acc.get_tensor<Permissions::RO>(TensorSlotName::GAMMA);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR gamma =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::GAMMA);
 
-  auto input_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::INPUT);
-  auto gamma_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::GAMMA);
-  auto beta_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::BETA);
-  auto output_grad =
+  GenericTensorAccessorW input_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::INPUT);
+  GenericTensorAccessorW gamma_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::GAMMA);
+  GenericTensorAccessorW beta_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::BETA);
+  GenericTensorAccessorR output_grad =
       acc.get_tensor_grad<Permissions::RO>(TensorSlotName::OUTPUT);
 
   LayerNormAttrs attrs = acc.get_op_attrs().require_layer_norm();
@@ -94,7 +99,8 @@ static DeviceSpecificPerDeviceOpState
   LayerNormAttrs attrs = acc.get_op_attrs().require_layer_norm();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
   Allocator allocator = acc.get_allocator();
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
   device_handle_t handle = acc.get_ff_handle();
 
   positive_int M = product(transform(attrs.axes, [&](ff_dim_t dim) {

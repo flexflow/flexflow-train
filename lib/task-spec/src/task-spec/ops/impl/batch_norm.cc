@@ -28,7 +28,8 @@ static DeviceSpecificPerDeviceOpState
   std::optional<ProfilingSettings> profiling = acc.get_profiling_settings();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
 
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
   BatchNormAttrs attrs = acc.get_op_attrs().require_batch_norm();
 
   positive_int output_w = dim_at_idx(output.shape.dims, legion_dim_t{0_n});
@@ -56,15 +57,19 @@ static DeviceSpecificPerDeviceOpState
 
 static std::optional<milliseconds_t>
     forward_task_impl(TaskArgumentAccessor const &acc) {
-  auto per_device_state =
+  BatchNormPerDeviceState per_device_state =
       acc.get_per_device_op_state().require_batch_norm().value();
   std::optional<ProfilingSettings> profiling = acc.get_profiling_settings();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
 
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
-  auto scale = acc.get_tensor<Permissions::RO>(TensorSlotName::SCALE);
-  auto bias = acc.get_tensor<Permissions::RO>(TensorSlotName::BIAS);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR scale =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::SCALE);
+  GenericTensorAccessorR bias =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::BIAS);
 
   return profile(forward_kernel,
                  profiling,
@@ -84,14 +89,20 @@ static std::optional<milliseconds_t>
   std::optional<ProfilingSettings> profiling = acc.get_profiling_settings();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
 
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto input_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::INPUT);
-  auto output = acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT);
-  auto output_grad =
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorW input_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::INPUT);
+  GenericTensorAccessorR output =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorW output_grad =
       acc.get_tensor_grad<Permissions::RW>(TensorSlotName::OUTPUT);
-  auto scale = acc.get_tensor<Permissions::RO>(TensorSlotName::SCALE);
-  auto scale_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::SCALE);
-  auto bias_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::BIAS);
+  GenericTensorAccessorR scale =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::SCALE);
+  GenericTensorAccessorW scale_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::SCALE);
+  GenericTensorAccessorW bias_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::BIAS);
 
   return profile(backward_kernel,
                  profiling,

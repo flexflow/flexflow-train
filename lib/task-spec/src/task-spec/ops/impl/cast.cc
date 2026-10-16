@@ -26,8 +26,10 @@ static std::optional<milliseconds_t>
   DeviceType kernel_device_type = acc.get_kernel_device_type();
   CastAttrs attrs = acc.get_op_attrs().require_cast();
 
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
 
   return profile(cast_forward_kernel,
                  profiling,
@@ -43,10 +45,12 @@ static std::optional<milliseconds_t>
   DeviceType kernel_device_type = acc.get_kernel_device_type();
   CastAttrs attrs = acc.get_op_attrs().require_cast();
 
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
 
-  auto input_grad = acc.get_tensor_grad<Permissions::RO>(TensorSlotName::INPUT);
-  auto output_grad =
+  GenericTensorAccessorR input_grad =
+      acc.get_tensor_grad<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorW output_grad =
       acc.get_tensor_grad<Permissions::WO>(TensorSlotName::OUTPUT);
 
   return profile(cast_backward_kernel,

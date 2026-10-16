@@ -27,13 +27,16 @@ static std::optional<milliseconds_t>
   std::optional<ProfilingSettings> profiling = acc.get_profiling_settings();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
 
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
 
   positive_int length = dim_at_idx(input.shape.dims, legion_dim_t{0_n});
   positive_int batch_size =
       positive_int{get_num_elements(input.shape.dims) / length};
-  auto indices = acc.get_tensor<Permissions::WO>(TensorSlotName::INDEX);
+  GenericTensorAccessorW indices =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::INDEX);
 
   return profile(forward_kernel,
                  profiling,
@@ -50,15 +53,17 @@ static std::optional<milliseconds_t>
 
 static std::optional<milliseconds_t>
     backward_task_impl(TaskArgumentAccessor const &acc) {
-  auto attrs = acc.get_op_attrs().require_topk();
+  TopKAttrs attrs = acc.get_op_attrs().require_topk();
   std::optional<ProfilingSettings> profiling = acc.get_profiling_settings();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
 
-  auto input_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::INPUT);
-  auto output_grad =
+  GenericTensorAccessorW input_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::INPUT);
+  GenericTensorAccessorR output_grad =
       acc.get_tensor_grad<Permissions::RO>(TensorSlotName::OUTPUT);
 
-  auto indices = acc.get_tensor<Permissions::RO>(TensorSlotName::INDEX);
+  GenericTensorAccessorR indices =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INDEX);
 
   positive_int length = dim_at_idx(input_grad.shape.dims, legion_dim_t{0_n});
   positive_int batch_size =

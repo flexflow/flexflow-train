@@ -8,9 +8,12 @@ using namespace FlexFlow;
 
 static std::optional<milliseconds_t>
     forward_task_impl(TaskArgumentAccessor const &acc) {
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto weight = acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR weight =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
 
   std::optional<ProfilingSettings> profiling = acc.get_profiling_settings();
   EmbeddingAttrs attrs = acc.get_op_attrs().require_embedding();
@@ -28,10 +31,11 @@ static std::optional<milliseconds_t>
 
 static std::optional<milliseconds_t>
     backward_task_impl(TaskArgumentAccessor const &acc) {
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto output_grad =
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR output_grad =
       acc.get_tensor_grad<Permissions::RO>(TensorSlotName::OUTPUT);
-  auto weight_grad =
+  GenericTensorAccessorW weight_grad =
       acc.get_tensor_grad<Permissions::RW>(TensorSlotName::WEIGHT);
 
   std::optional<ProfilingSettings> profiling = acc.get_profiling_settings();

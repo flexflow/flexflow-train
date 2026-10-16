@@ -84,10 +84,14 @@ static std::optional<milliseconds_t>
   MultiHeadAttentionAttrs attrs =
       acc.get_op_attrs().require_multi_head_attention();
 
-  auto query = acc.get_tensor<Permissions::RO>(TensorSlotName::QUERY);
-  auto key = acc.get_tensor<Permissions::RO>(TensorSlotName::KEY);
-  auto value = acc.get_tensor<Permissions::RO>(TensorSlotName::VALUE);
-  auto weight = acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
+  GenericTensorAccessorR query =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::QUERY);
+  GenericTensorAccessorR key =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::KEY);
+  GenericTensorAccessorR value =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::VALUE);
+  GenericTensorAccessorR weight =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
 
   std::optional<GenericTensorAccessorR> input_bias = std::nullopt;
   std::optional<GenericTensorAccessorR> output_bias = std::nullopt;
@@ -96,7 +100,8 @@ static std::optional<milliseconds_t>
     output_bias = acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT_BIAS);
   }
 
-  auto output = acc.get_tensor<Permissions::RW>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::RW>(TensorSlotName::OUTPUT);
 
   std::optional<ProfilingSettings> profiling = acc.get_profiling_settings();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
@@ -123,18 +128,26 @@ static std::optional<milliseconds_t>
   MultiHeadAttentionAttrs attrs =
       acc.get_op_attrs().require_multi_head_attention();
 
-  auto query = acc.get_tensor<Permissions::RO>(TensorSlotName::QUERY);
-  auto key = acc.get_tensor<Permissions::RO>(TensorSlotName::KEY);
-  auto value = acc.get_tensor<Permissions::RO>(TensorSlotName::VALUE);
-  auto weights = acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
-  auto output = acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR query =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::QUERY);
+  GenericTensorAccessorR key =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::KEY);
+  GenericTensorAccessorR value =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::VALUE);
+  GenericTensorAccessorR weights =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
+  GenericTensorAccessorR output =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT);
 
-  auto query_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::QUERY);
-  auto key_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::KEY);
-  auto value_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::VALUE);
-  auto weights_grad =
+  GenericTensorAccessorW query_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::QUERY);
+  GenericTensorAccessorW key_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::KEY);
+  GenericTensorAccessorW value_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::VALUE);
+  GenericTensorAccessorW weights_grad =
       acc.get_tensor_grad<Permissions::RW>(TensorSlotName::WEIGHT);
-  auto output_grad =
+  GenericTensorAccessorR output_grad =
       acc.get_tensor_grad<Permissions::RO>(TensorSlotName::OUTPUT);
 
   std::optional<GenericTensorAccessorR> input_bias = std::nullopt;

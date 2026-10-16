@@ -10,10 +10,13 @@ static DeviceSpecificPerDeviceOpState
   device_handle_t handle = acc.get_ff_handle();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
   Conv2DAttrs attrs = acc.get_op_attrs().require_conv2d();
-  auto input = acc.get_tensor<Permissions::WO>(TensorSlotName::INPUT);
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
-  auto filter = acc.get_tensor<Permissions::RO>(TensorSlotName::FILTER);
-  auto filter_grad =
+  GenericTensorAccessorW input =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::INPUT);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR filter =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::FILTER);
+  GenericTensorAccessorW filter_grad =
       acc.get_tensor_grad<Permissions::RW>(TensorSlotName::FILTER);
 
   std::optional<Conv2DPerDeviceState> per_device_state = conv2d_init_kernel(
@@ -45,15 +48,18 @@ static std::optional<milliseconds_t>
       acc.get_per_device_op_state().require_conv2d().value();
   Conv2DAttrs attrs = acc.get_op_attrs().require_conv2d();
 
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto filter = acc.get_tensor<Permissions::RO>(TensorSlotName::FILTER);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR filter =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::FILTER);
 
   std::optional<GenericTensorAccessorR> bias = std::nullopt;
   if (attrs.use_bias) {
     bias = acc.get_tensor<Permissions::RO>(TensorSlotName::BIAS);
   }
 
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
 
   return profile(conv2d_forward_kernel,
                  profiling,
@@ -75,14 +81,18 @@ static std::optional<milliseconds_t>
       acc.get_per_device_op_state().require_conv2d().value();
   Conv2DAttrs attrs = acc.get_op_attrs().require_conv2d();
 
-  auto output = acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT);
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto filter = acc.get_tensor<Permissions::RO>(TensorSlotName::FILTER);
+  GenericTensorAccessorR output =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR filter =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::FILTER);
 
-  auto output_grad =
+  GenericTensorAccessorR output_grad =
       acc.get_tensor_grad<Permissions::RO>(TensorSlotName::OUTPUT);
-  auto input_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::INPUT);
-  auto filter_grad =
+  GenericTensorAccessorW input_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::INPUT);
+  GenericTensorAccessorW filter_grad =
       acc.get_tensor_grad<Permissions::RW>(TensorSlotName::FILTER);
 
   std::optional<GenericTensorAccessorR> bias = std::nullopt;

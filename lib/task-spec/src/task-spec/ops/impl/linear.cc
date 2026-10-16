@@ -14,9 +14,12 @@ static DeviceSpecificPerDeviceOpState
   device_handle_t handle = acc.get_ff_handle();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
 
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto weight = acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR weight =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
   positive_int out_dim = dim_at_idx(output.shape.dims, ff_dim_t{0_n});
   positive_int batch_size = dim_at_idx(output.shape.dims, ff_dim_t{1_n});
 
@@ -39,9 +42,12 @@ static DeviceSpecificPerDeviceOpState
 
 static std::optional<milliseconds_t>
     forward_task_impl(TaskArgumentAccessor const &acc) {
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto weight = acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR weight =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
+  GenericTensorAccessorW output =
+      acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
 
   LinearAttrs attrs = acc.get_op_attrs().require_linear();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
@@ -54,31 +60,36 @@ static std::optional<milliseconds_t>
     bias = acc.get_tensor<Permissions::RO>(TensorSlotName::BIAS);
   }
 
-  auto result = profile(linear_forward_kernel,
-                        profiling,
-                        kernel_device_type,
-                        "[Linear] forward_time = {:.2lf}ms\n",
-                        per_device_state,
-                        attrs,
-                        input,
-                        output,
-                        weight,
-                        bias);
+  std::optional<milliseconds_t> result =
+      profile(linear_forward_kernel,
+              profiling,
+              kernel_device_type,
+              "[Linear] forward_time = {:.2lf}ms\n",
+              per_device_state,
+              attrs,
+              input,
+              output,
+              weight,
+              bias);
 
   return result;
 }
 
 static std::optional<milliseconds_t>
     backward_task_impl(TaskArgumentAccessor const &acc) {
-  auto input = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
-  auto weight = acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
-  auto output = acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR input =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT);
+  GenericTensorAccessorR weight =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
+  GenericTensorAccessorR output =
+      acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT);
 
-  auto input_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::INPUT);
-  auto weight_grad =
+  GenericTensorAccessorW input_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::INPUT);
+  GenericTensorAccessorW weight_grad =
       acc.get_tensor_grad<Permissions::RW>(TensorSlotName::WEIGHT);
-  auto output_grad =
-      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::OUTPUT);
+  GenericTensorAccessorR output_grad =
+      acc.get_tensor_grad<Permissions::RO>(TensorSlotName::OUTPUT);
 
   LinearAttrs attrs = acc.get_op_attrs().require_linear();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
@@ -91,19 +102,20 @@ static std::optional<milliseconds_t>
     bias_grad = acc.get_tensor<Permissions::RW>(TensorSlotName::BIAS);
   }
 
-  auto result = profile(linear_backward_kernel,
-                        profiling,
-                        kernel_device_type,
-                        "[Linear] backward_time = {:.2lf}ms\n",
-                        per_device_state,
-                        attrs,
-                        output,
-                        output_grad,
-                        input,
-                        input_grad,
-                        weight,
-                        weight_grad,
-                        bias_grad);
+  std::optional<milliseconds_t> result =
+      profile(linear_backward_kernel,
+              profiling,
+              kernel_device_type,
+              "[Linear] backward_time = {:.2lf}ms\n",
+              per_device_state,
+              attrs,
+              output,
+              output_grad,
+              input,
+              input_grad,
+              weight,
+              weight_grad,
+              bias_grad);
 
   return result;
 }
