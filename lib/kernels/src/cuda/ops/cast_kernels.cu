@@ -18,8 +18,6 @@
 #include "kernels/datatype_dispatch.h"
 
 namespace FlexFlow {
-namespace Kernels {
-namespace Cast {
 
 template <typename IDT, typename ODT>
 __global__ void cast_forward(IDT const *input, ODT *output, size_t volume) {
@@ -58,20 +56,18 @@ struct BackwardKernel {
   }
 };
 
-void gpu_forward_kernel(ffStream_t stream,
-                        GenericTensorAccessorR const &input,
-                        GenericTensorAccessorW const &output) {
+void cast_gpu_forward_kernel(ffStream_t stream,
+                             GenericTensorAccessorR const &input,
+                             GenericTensorAccessorW const &output) {
   DataTypeDispatch2<ForwardKernel>{}(
       input.shape.data_type, output.shape.data_type, stream, input, output);
 }
 
-void gpu_backward_kernel(ffStream_t stream,
-                         GenericTensorAccessorR const &output,
-                         GenericTensorAccessorW const &input) {
+void cast_gpu_backward_kernel(ffStream_t stream,
+                              GenericTensorAccessorR const &output,
+                              GenericTensorAccessorW const &input) {
   DataTypeDispatch2<BackwardKernel>{}(
       output.shape.data_type, input.shape.data_type, stream, output, input);
 }
 
-} // namespace Cast
-} // namespace Kernels
 } // namespace FlexFlow

@@ -1,7 +1,7 @@
 #include "kernels/cast_kernels_cpu.h"
 #include "kernels/datatype_dispatch.h"
 
-namespace FlexFlow::Kernels::Cast {
+namespace FlexFlow {
 
 template <typename IDT, typename ODT>
 void cpu_cast_forward(IDT const *input, ODT *output, size_t volume) {
@@ -36,16 +36,16 @@ struct CPUBackwardKernel {
   }
 };
 
-void cpu_forward_kernel(GenericTensorAccessorR const &input,
-                        GenericTensorAccessorW const &output) {
+void cast_cpu_forward_kernel(GenericTensorAccessorR const &input,
+                             GenericTensorAccessorW const &output) {
   DataTypeDispatch2<CPUForwardKernel>{}(
       input.shape.data_type, output.shape.data_type, input, output);
 }
 
-void cpu_backward_kernel(GenericTensorAccessorR const &output,
-                         GenericTensorAccessorW const &input) {
+void cast_cpu_backward_kernel(GenericTensorAccessorR const &output,
+                              GenericTensorAccessorW const &input) {
   DataTypeDispatch2<CPUBackwardKernel>{}(
       output.shape.data_type, input.shape.data_type, output, input);
 }
 
-} // namespace FlexFlow::Kernels::Cast
+} // namespace FlexFlow

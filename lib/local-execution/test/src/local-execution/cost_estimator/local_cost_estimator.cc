@@ -10,6 +10,7 @@
 #include "op-attrs/parallel_tensor_shape.h"
 #include "op-attrs/tensor_slot_name.dtg.h"
 #include "pcg/computation_graph_builder.h"
+#include "utils/containers/copy_with_modification.h"
 #include "utils/exception.h"
 #include <doctest/doctest.h>
 
@@ -60,8 +61,10 @@ TEST_SUITE(FF_TEST_SUITE) {
           DataType::FLOAT,
       });
 
-      ParallelTensorShape output_shape =
-          cast_get_output_parallel_shape(attrs, input_shape);
+      ParallelTensorShape output_shape = copy_with_modification(
+          input_shape, [](ParallelTensorShape &s) -> void {
+            s.data_type = DataType::INT32;
+          });
 
       OpCostEstimateKey op_cost_estimate_key = OpCostEstimateKey{
           /*op_attrs=*/PCGOperatorAttrs{attrs},

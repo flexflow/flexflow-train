@@ -34,7 +34,7 @@ TEST_SUITE(FF_CUDA_TEST_SUITE) {
       GenericTensorAccessorW output_accessor =
           allocator.allocate_tensor(output_shape);
 
-      Kernels::Cast::gpu_forward_kernel(
+      cast_gpu_forward_kernel(
           managed_stream.raw_stream(), input_accessor, output_accessor);
 
       CHECK(contains_non_zero(output_accessor));
@@ -46,9 +46,9 @@ TEST_SUITE(FF_CUDA_TEST_SUITE) {
       GenericTensorAccessorW grad_input_accessor =
           create_zero_filled_accessor_w(input_shape, allocator);
 
-      Kernels::Cast::gpu_backward_kernel(managed_stream.raw_stream(),
-                                         grad_output_accessor,
-                                         grad_input_accessor);
+      cast_gpu_backward_kernel(managed_stream.raw_stream(),
+                               grad_output_accessor,
+                               grad_input_accessor);
 
       CHECK(contains_non_zero(grad_input_accessor));
     }
@@ -77,7 +77,7 @@ TEST_SUITE(FF_CUDA_TEST_SUITE) {
       GenericTensorAccessorW output_accessor_gpu =
           create_zero_filled_accessor_w(output_shape, gpu_allocator);
 
-      Kernels::Cast::gpu_forward_kernel(
+      cast_gpu_forward_kernel(
           managed_stream.raw_stream(), input_accessor_gpu, output_accessor_gpu);
 
       // Run CPU Forward Kernel
@@ -86,8 +86,7 @@ TEST_SUITE(FF_CUDA_TEST_SUITE) {
       GenericTensorAccessorW output_accessor_cpu =
           create_zero_filled_accessor_w(output_shape, cpu_allocator);
 
-      Kernels::Cast::cpu_forward_kernel(input_accessor_cpu,
-                                        output_accessor_cpu);
+      cast_cpu_forward_kernel(input_accessor_cpu, output_accessor_cpu);
 
       CHECK(accessors_are_equal(output_accessor_gpu, output_accessor_cpu));
     }

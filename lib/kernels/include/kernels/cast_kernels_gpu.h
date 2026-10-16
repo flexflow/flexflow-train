@@ -4,16 +4,16 @@
 #include "kernels/accessor.h"
 #include "kernels/device.h"
 
-namespace FlexFlow::Kernels::Cast {
+namespace FlexFlow {
 
-void gpu_forward_kernel(ffStream_t stream,
-                        GenericTensorAccessorR const &input,
-                        GenericTensorAccessorW const &output);
+void cast_gpu_forward_kernel(ffStream_t stream,
+                             GenericTensorAccessorR const &input,
+                             GenericTensorAccessorW const &output);
 
-void gpu_backward_kernel(ffStream_t stream,
-                         GenericTensorAccessorR const &output_grad,
-                         GenericTensorAccessorW const &input_grad);
+void cast_gpu_backward_kernel(ffStream_t stream,
+                              GenericTensorAccessorR const &output_grad,
+                              GenericTensorAccessorW const &input_grad);
 
-} // namespace FlexFlow::Kernels::Cast
+} // namespace FlexFlow
 
 #endif

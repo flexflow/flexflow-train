@@ -3,14 +3,14 @@
 
 #include "kernels/accessor.h"
 
-namespace FlexFlow::Kernels::Cast {
+namespace FlexFlow {
 
-void cpu_forward_kernel(GenericTensorAccessorR const &input,
-                        GenericTensorAccessorW const &output);
+void cast_cpu_forward_kernel(GenericTensorAccessorR const &input,
+                             GenericTensorAccessorW const &output);
 
-void cpu_backward_kernel(GenericTensorAccessorR const &output_grad,
-                         GenericTensorAccessorW const &input_grad);
+void cast_cpu_backward_kernel(GenericTensorAccessorR const &output_grad,
+                              GenericTensorAccessorW const &input_grad);
 
-} // namespace FlexFlow::Kernels::Cast
+} // namespace FlexFlow
 
 #endif
