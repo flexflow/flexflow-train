@@ -13,6 +13,7 @@
 #include "op-attrs/ops/element_unary.h"
 #include "op-attrs/ops/embedding.h"
 #include "op-attrs/ops/flat.h"
+#include "op-attrs/ops/gather.h"
 #include "op-attrs/ops/input.h"
 #include "op-attrs/ops/layer_norm.h"
 #include "op-attrs/ops/linear.h"
@@ -216,6 +217,15 @@ StandardOperatorTaskGroup get_standard_operator_task_group(
             require_only_key(input_dim_degree_binding, TensorSlotName::INPUT);
 
         return flat_get_task_group(attrs, input_dim_degrees);
+      },
+      [&](GatherAttrs const &attrs) -> StandardOperatorTaskGroup {
+        auto [input_dim_degrees, index_dim_degrees] =
+            require_two_keys(input_dim_degree_binding,
+                             TensorSlotName::INPUT,
+                             TensorSlotName::INDEX);
+
+        return gather_get_task_group(
+            attrs, input_dim_degrees, index_dim_degrees);
       },
       [&](InputAttrs const &attrs) -> StandardOperatorTaskGroup {
         ASSERT(input_dim_degree_binding.empty());

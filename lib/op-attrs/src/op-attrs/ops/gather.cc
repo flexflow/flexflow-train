@@ -16,10 +16,10 @@ ParallelTensorDimDegrees gather_get_output_parallel_dim_degrees(
   NOT_IMPLEMENTED();
 }
 
-ParallelTensorShape
-    gather_get_output_parallel_shape(GatherAttrs const &,
-                                     ParallelTensorShape const &input,
-                                     ParallelTensorShape const &index) {
+StandardOperatorTaskGroup
+    gather_get_task_group(GatherAttrs const &,
+                          ParallelTensorDimDegrees const &input,
+                          ParallelTensorDimDegrees const &index) {
   NOT_IMPLEMENTED();
 }
 
