@@ -27,6 +27,7 @@
 #include "op-attrs/ops/reverse.h"
 #include "op-attrs/ops/softmax.h"
 #include "op-attrs/ops/split.h"
+#include "op-attrs/ops/topk.h"
 #include "op-attrs/ops/transpose.h"
 #include "op-attrs/ops/upsample.h"
 #include "op-attrs/ops/weight.h"
@@ -295,6 +296,12 @@ StandardOperatorTaskGroup get_standard_operator_task_group(
 
         return split_get_task_group(attrs, input_dim_degrees);
       },
+      [&](TopKAttrs const &attrs) -> StandardOperatorTaskGroup {
+        ParallelTensorDimDegrees input_dim_degrees =
+            require_only_key(input_dim_degree_binding, TensorSlotName::INPUT);
+
+        return topk_get_task_group(attrs, input_dim_degrees);
+      },
       [&](TransposeAttrs const &attrs) -> StandardOperatorTaskGroup {
         ParallelTensorDimDegrees input_dim_degrees =
             require_only_key(input_dim_degree_binding, TensorSlotName::INPUT);
@@ -312,7 +319,6 @@ StandardOperatorTaskGroup get_standard_operator_task_group(
 
         return weight_get_task_group(attrs);
       },
-      [&](auto const &) -> StandardOperatorTaskGroup { PANIC(); },
   });
 }
 

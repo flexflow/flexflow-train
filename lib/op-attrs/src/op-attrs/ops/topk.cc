@@ -7,9 +7,14 @@ TensorShape topk_get_output_shape(TopKAttrs const &, TensorShape const &) {
   NOT_IMPLEMENTED();
 }
 
-ParallelTensorShape
-    topk_get_output_parallel_shape(TopKAttrs const &attrs,
-                                   ParallelTensorShape const &input_shape) {
+ParallelTensorDimDegrees
+    topk_get_output_parallel_dim_degrees(TopKAttrs const &,
+                                         ParallelTensorDimDegrees const &) {
+  NOT_IMPLEMENTED();
+}
+
+StandardOperatorTaskGroup
+    topk_get_task_group(TopKAttrs const &, ParallelTensorDimDegrees const &) {
   NOT_IMPLEMENTED();
 }
 

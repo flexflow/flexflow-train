@@ -27,6 +27,7 @@
 #include "op-attrs/ops/reverse.h"
 #include "op-attrs/ops/softmax.h"
 #include "op-attrs/ops/split.h"
+#include "op-attrs/ops/topk.h"
 #include "op-attrs/ops/transpose.h"
 #include "op-attrs/ops/upsample.h"
 #include "op-attrs/ops/weight.h"
@@ -361,6 +362,17 @@ std::map<TensorSlotName, TensorShape> infer_output_shapes(
 
         return {
             {TensorSlotName::OUTPUT, softmax_get_output_shape(attrs, input)},
+        };
+      },
+      [&](TopKAttrs const &attrs) -> std::map<TensorSlotName, TensorShape> {
+        TensorShape input =
+            require_only_key(incoming_shapes, TensorSlotName::INPUT);
+
+        return {
+            {
+                TensorSlotName::OUTPUT,
+                topk_get_output_shape(attrs, input),
+            },
         };
       },
       [&](TransposeAttrs const &attrs)

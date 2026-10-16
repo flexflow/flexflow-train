@@ -25,6 +25,7 @@
 #include "op-attrs/ops/reverse.h"
 #include "op-attrs/ops/softmax.h"
 #include "op-attrs/ops/split.h"
+#include "op-attrs/ops/topk.h"
 #include "op-attrs/ops/transpose.h"
 #include "op-attrs/ops/upsample.h"
 #include "op-attrs/ops/weight.h"
@@ -373,6 +374,18 @@ std::map<TensorSlotName, ParallelTensorDimDegrees> infer_output_degrees(
              softmax_get_output_parallel_dim_degrees(attrs, input)},
         };
       },
+      [&](TopKAttrs const &attrs)
+          -> std::map<TensorSlotName, ParallelTensorDimDegrees> {
+        ParallelTensorDimDegrees input =
+            require_only_key(input_degrees, TensorSlotName::INPUT);
+
+        return {
+            {
+                TensorSlotName::OUTPUT,
+                topk_get_output_parallel_dim_degrees(attrs, input),
+            },
+        };
+      },
       [&](TransposeAttrs const &attrs)
           -> std::map<TensorSlotName, ParallelTensorDimDegrees> {
         ParallelTensorDimDegrees input =
@@ -600,6 +613,13 @@ std::map<TensorSlotName, ParallelTensorDimDegrees> infer_weight_degrees(
             return {};
           },
           [&](SoftmaxAttrs const &attrs)
+              -> std::map<TensorSlotName, ParallelTensorDimDegrees> {
+            ParallelTensorDimDegrees input =
+                require_only_key(input_degrees, TensorSlotName::INPUT);
+
+            return {};
+          },
+          [&](TopKAttrs const &attrs)
               -> std::map<TensorSlotName, ParallelTensorDimDegrees> {
             ParallelTensorDimDegrees input =
                 require_only_key(input_degrees, TensorSlotName::INPUT);
