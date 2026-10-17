@@ -1,12 +1,20 @@
 #include "op-attrs/ops/attention.h"
 #include "op-attrs/ops/attention/multihead_attention_inputs.h"
 #include "op-attrs/ops/attention/multihead_attention_parallel_inputs.h"
+#include "op-attrs/parallel_tensor_dim_degrees.h"
+#include "op-attrs/parallel_tensor_dim_idx_t.h"
 #include "op-attrs/parallel_tensor_shape.h"
+#include "op-attrs/parallel_tensor_space_coordinate.h"
+#include "op-attrs/standard_operator_task_group.h"
+#include "op-attrs/task_space_coordinate.h"
 #include "op-attrs/tensor_dims.h"
 #include "op-attrs/tensor_shape.h"
 #include "utils/containers/extend.h"
+#include "utils/containers/transform.h"
 #include "utils/expected.h"
 #include "utils/integer_conversions.h"
+#include "utils/orthotope/bounded_component.h"
+#include "utils/orthotope/orthotope_bounded_coord.h"
 #include <libassert/assert.hpp>
 
 namespace FlexFlow {
@@ -35,6 +43,24 @@ std::map<TensorSlotName, IncomingTensorRole>
   }
 
   return roles;
+}
+
+std::set<TensorSlotName>
+    attention_get_slots(MultiHeadAttentionAttrs const &attrs) {
+  std::set<TensorSlotName> result = {
+      TensorSlotName::QUERY,
+      TensorSlotName::KEY,
+      TensorSlotName::VALUE,
+      TensorSlotName::WEIGHT,
+      TensorSlotName::OUTPUT,
+  };
+
+  if (attrs.bias) {
+    result.insert(TensorSlotName::INPUT_BIAS);
+    result.insert(TensorSlotName::OUTPUT_BIAS);
+  }
+
+  return result;
 }
 
 TensorShape attention_get_output_shape(MultiHeadAttentionAttrs const &attrs,
@@ -276,120 +302,96 @@ std::map<TensorSlotName, ParallelTensorDimDegrees>
   return weight_dim_degrees_map;
 }
 
-ParallelTensorShape
-    attention_get_weights_parallel_shape(MultiHeadAttentionAttrs const &attrs,
-                                         ParallelTensorShape const &input_q,
-                                         ParallelTensorShape const &input_k,
-                                         ParallelTensorShape const &input_v) {
+StandardOperatorTaskGroup
+    attention_get_task_group(MultiHeadAttentionAttrs const &attrs,
+                             ParallelTensorDimDegrees const &input_q,
+                             ParallelTensorDimDegrees const &input_k,
+                             ParallelTensorDimDegrees const &input_v) {
+  ParallelTensorDimDegrees output_degrees =
+      attention_get_output_parallel_dim_degrees(
+          attrs, input_q, input_k, input_v);
 
-  TensorShape unpar_shape =
-      attention_get_weights_shape(attrs,
-                                  get_reduced_shape(input_q),
-                                  get_reduced_shape(input_k),
-                                  get_reduced_shape(input_v));
+  StandardOperatorTaskGroup task_group = StandardOperatorTaskGroup{
+      transform(
+          get_parallel_tensor_space_coordinates(output_degrees),
+          [&](ParallelTensorSpaceCoordinate const &output_coord)
+              -> GenericOperatorTaskShardBinding {
+            parallel_tensor_dim_idx_t output_batch_dim =
+                shard_dim_idx(ff_dim_t{0_n});
 
-  ParallelTensorDimDegrees degrees =
-      attention_get_weights_parallel_dim_degrees(attrs,
-                                                 get_parallel_degrees(input_q),
-                                                 get_parallel_degrees(input_k),
-                                                 get_parallel_degrees(input_v));
+            BoundedComponent data_parallelism_component =
+                bounded_component_for_ptensor_dim(
+                    output_degrees, output_coord, output_batch_dim);
 
-  return lift_shape_to_parallel_with_degrees(unpar_shape, degrees);
-}
+            ParallelTensorSpaceCoordinate query_coord =
+                parallel_tensor_space_coordinate_from_bounded_orthotope_components(
+                    /*sum_component=*/trivial_bounded_component(),
+                    /*discard_copy_component=*/trivial_bounded_component(),
+                    /*shard_components=*/
+                    make_3d_orthotope_bounded_coord(
+                        data_parallelism_component,
+                        trivial_bounded_component(),
+                        trivial_bounded_component()));
 
-ParallelTensorShape attention_get_input_bias_parallel_shape(
-    MultiHeadAttentionAttrs const &attrs,
-    ParallelTensorShape const &input_q,
-    ParallelTensorShape const &input_k,
-    ParallelTensorShape const &input_v) {
-  TensorShape unpar_shape =
-      attention_get_input_bias_shape(attrs,
-                                     get_reduced_shape(input_q),
-                                     get_reduced_shape(input_k),
-                                     get_reduced_shape(input_v));
+            ParallelTensorSpaceCoordinate key_coord = query_coord;
+            ParallelTensorSpaceCoordinate value_coord = query_coord;
 
-  ParallelTensorDimDegrees degrees =
-      attention_get_input_bias_parallel_dim_degrees(
-          attrs,
-          get_parallel_degrees(input_q),
-          get_parallel_degrees(input_k),
-          get_parallel_degrees(input_v));
+            ParallelTensorSpaceCoordinate weight_coord =
+                parallel_tensor_space_coordinate_from_bounded_orthotope_components(
+                    /*sum_component=*/trivial_bounded_component(),
+                    /*discard_copy_component=*/data_parallelism_component,
+                    /*shard_components=*/
+                    lift_bounded_component(trivial_bounded_component()));
 
-  return lift_shape_to_parallel_with_degrees(unpar_shape, degrees);
-}
+            ParallelTensorSpaceCoordinate input_bias_coord =
+                parallel_tensor_space_coordinate_from_bounded_orthotope_components(
+                    /*sum_component=*/trivial_bounded_component(),
+                    /*discard_copy_component=*/data_parallelism_component,
+                    /*shard_components=*/
+                    lift_bounded_component(trivial_bounded_component()));
+            ;
+            ParallelTensorSpaceCoordinate output_bias_coord = input_bias_coord;
 
-ParallelTensorShape attention_get_output_bias_parallel_shape(
-    MultiHeadAttentionAttrs const &attrs,
-    ParallelTensorShape const &input_q,
-    ParallelTensorShape const &input_k,
-    ParallelTensorShape const &input_v) {
-  TensorShape unpar_shape =
-      attention_get_output_bias_shape(attrs,
-                                      get_reduced_shape(input_q),
-                                      get_reduced_shape(input_k),
-                                      get_reduced_shape(input_v));
-
-  ParallelTensorDimDegrees degrees =
-      attention_get_output_bias_parallel_dim_degrees(
-          attrs,
-          get_parallel_degrees(input_q),
-          get_parallel_degrees(input_k),
-          get_parallel_degrees(input_v));
-
-  return lift_shape_to_parallel_with_degrees(unpar_shape, degrees);
-}
-
-ParallelTensorShape
-    attention_get_output_parallel_shape(MultiHeadAttentionAttrs const &attrs,
-                                        ParallelTensorShape const &input_q,
-                                        ParallelTensorShape const &input_k,
-                                        ParallelTensorShape const &input_v) {
-
-  TensorShape unpar_shape =
-      attention_get_output_shape(attrs,
-                                 get_reduced_shape(input_q),
-                                 get_reduced_shape(input_k),
-                                 get_reduced_shape(input_v));
-
-  ParallelTensorDimDegrees degrees =
-      attention_get_output_parallel_dim_degrees(attrs,
-                                                get_parallel_degrees(input_q),
-                                                get_parallel_degrees(input_k),
-                                                get_parallel_degrees(input_v));
-
-  return lift_shape_to_parallel_with_degrees(unpar_shape, degrees);
-}
-
-std::map<TensorSlotName, ParallelTensorShape>
-    attention_get_weight_parallel_shape_map(
-        MultiHeadAttentionAttrs const &attrs,
-        ParallelTensorShape const &input_q,
-        ParallelTensorShape const &input_k,
-        ParallelTensorShape const &input_v) {
-
-  std::map<TensorSlotName, ParallelTensorShape> weight_shapes = {
-      {
-          TensorSlotName::WEIGHT,
-          attention_get_weights_parallel_shape(
-              attrs, input_q, input_k, input_v),
-      },
+            return GenericOperatorTaskShardBinding{
+                /*tensor_coords=*/{
+                    {
+                        TensorSlotName::QUERY,
+                        query_coord,
+                    },
+                    {
+                        TensorSlotName::KEY,
+                        key_coord,
+                    },
+                    {
+                        TensorSlotName::VALUE,
+                        value_coord,
+                    },
+                    {
+                        TensorSlotName::WEIGHT,
+                        weight_coord,
+                    },
+                    {
+                        TensorSlotName::INPUT_BIAS,
+                        input_bias_coord,
+                    },
+                    {
+                        TensorSlotName::OUTPUT_BIAS,
+                        output_bias_coord,
+                    },
+                    {
+                        TensorSlotName::OUTPUT,
+                        output_coord,
+                    },
+                },
+                /*task_coord=*/
+                task_coord_matching_parallel_tensor_space_coordinate(
+                    output_coord, output_degrees),
+            };
+          }),
   };
 
-  if (attrs.bias) {
-    weight_shapes.insert({
-        TensorSlotName::INPUT_BIAS,
-        attention_get_input_bias_parallel_shape(
-            attrs, input_q, input_k, input_v),
-    });
-
-    weight_shapes.insert({
-        TensorSlotName::OUTPUT_BIAS,
-        attention_get_output_bias_parallel_shape(
-            attrs, input_q, input_k, input_v),
-    });
-  }
-
-  return weight_shapes;
+  return restrict_standard_operator_task_group_to_slots(
+      task_group, attention_get_slots(attrs));
 }
 
 std::map<TensorSlotName, InitializerAttrs> attention_get_initializers(

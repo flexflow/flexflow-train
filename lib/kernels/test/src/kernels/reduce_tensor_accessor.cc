@@ -80,4 +80,54 @@ TEST_SUITE(FF_TEST_SUITE) {
 
     CHECK(result == correct);
   }
+
+  TEST_CASE("reduce_broadcast_tensor_accessor_in_dims") {
+    Allocator cpu_allocator = create_local_cpu_memory_allocator();
+
+    GenericTensorAccessorR accessor =
+        create_3d_accessor_r_with_contents<int32_t>(
+            {
+                {
+                    {1, 3, 2},
+                    {2, 1, 5},
+                },
+                {
+                    {4, 2, 1},
+                    {8, 3, 6},
+                },
+            },
+            cpu_allocator);
+
+    GenericTensorAccessorW result = reduce_broadcast_tensor_accessor_in_dims(
+        accessor,
+        {ff_dim_t{0_n}, ff_dim_t{2_n}},
+        cpu_allocator,
+        overload{
+            [](std::vector<int> const &input_values) {
+              return sum(input_values);
+            },
+            [](auto const &x) -> get_element_type_t<decltype(x)> { PANIC(); },
+        });
+
+    GenericTensorAccessorR correct = [&]() -> GenericTensorAccessorR {
+      int32_t x1 = 1 + 3 + 2 + 4 + 2 + 1;
+      int32_t x2 = 2 + 1 + 5 + 8 + 3 + 6;
+
+      return create_3d_accessor_r_with_contents<int32_t>(
+          {
+              {
+                  {x1, x1, x1},
+                  {x2, x2, x2},
+              },
+              {
+                  {x1, x1, x1},
+                  {x2, x2, x2},
+              },
+          },
+          cpu_allocator);
+    }();
+
+    CHECK_MESSAGE(accessors_are_equal(result, correct),
+                  check_kv("result=", format_accessor_w_contents(result)));
+  }
 }

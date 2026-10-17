@@ -73,7 +73,12 @@ bool standard_operator_shard_signature_instance_is_valid(
                   shard_signature_instance, slot_name);
             });
 
-    ASSERT(incoming_degrees == incoming_degrees_according_to_signature);
+    ASSERT(
+        incoming_degrees == incoming_degrees_according_to_signature,
+        fmt::format(
+            "incoming_degrees={}\nincoming_degrees_according_to_signature={}",
+            incoming_degrees,
+            incoming_degrees_according_to_signature));
   }
 
   std::map<TensorSlotName, EmulatedParallelTensor> incoming =

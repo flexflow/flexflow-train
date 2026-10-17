@@ -17,22 +17,22 @@
 #include "kernels/attention_kernels_gpu.h"
 #include "kernels/device.h"
 
-namespace FlexFlow::Kernels::MultiHeadAttention {
+namespace FlexFlow {
 
-MHAPerDeviceState gpu_init_kernel(PerDeviceFFHandle const &handle,
-                                  Allocator &allocator,
-                                  int num_samples,
-                                  int num_heads,
-                                  int qSize,
-                                  int kSize,
-                                  int vSize,
-                                  int qProjSize,
-                                  int kProjSize,
-                                  int vProjSize,
-                                  int oProjSize,
-                                  int qoSeqLength,
-                                  int kvSeqLength,
-                                  bool add_bias_kv) {
+MHAPerDeviceState attention_gpu_init_kernel(PerDeviceFFHandle const &handle,
+                                            Allocator &allocator,
+                                            int num_samples,
+                                            int num_heads,
+                                            int qSize,
+                                            int kSize,
+                                            int vSize,
+                                            int qProjSize,
+                                            int kProjSize,
+                                            int vProjSize,
+                                            int oProjSize,
+                                            int qoSeqLength,
+                                            int kvSeqLength,
+                                            bool add_bias_kv) {
   cudaStream_t stream;
   ffAttnDescriptor_t attnDesc;
   ffSeqDataDescriptor_t qDesc;
@@ -212,13 +212,13 @@ MHAPerDeviceState gpu_init_kernel(PerDeviceFFHandle const &handle,
   return per_device_state;
 }
 
-void gpu_forward_kernel(cudaStream_t stream,
-                        MHAPerDeviceState const &device_state,
-                        float const *query_ptr,
-                        float const *key_ptr,
-                        float const *value_ptr,
-                        float const *weight_ptr,
-                        float *output_ptr) {
+void attention_gpu_forward_kernel(cudaStream_t stream,
+                                  MHAPerDeviceState const &device_state,
+                                  float const *query_ptr,
+                                  float const *key_ptr,
+                                  float const *value_ptr,
+                                  float const *weight_ptr,
+                                  float *output_ptr) {
   checkCUDNN(cudnnSetStream(device_state.handle.dnn, stream));
 
   checkCUDNN(cudnnMultiHeadAttnForward(device_state.handle.dnn,
@@ -245,17 +245,17 @@ void gpu_forward_kernel(cudaStream_t stream,
                                        device_state.reserveSpace));
 }
 
-void gpu_backward_kernel(cudaStream_t stream,
-                         MHAPerDeviceState const &device_state,
-                         float const *query_ptr,
-                         float *query_grad_ptr,
-                         float const *key_ptr,
-                         float *key_grad_ptr,
-                         float const *value_ptr,
-                         float *value_grad_ptr,
-                         float const *weight_ptr,
-                         float *weight_grad_ptr,
-                         float const *output_grad_ptr) {
+void attention_gpu_backward_kernel(cudaStream_t stream,
+                                   MHAPerDeviceState const &device_state,
+                                   float const *query_ptr,
+                                   float *query_grad_ptr,
+                                   float const *key_ptr,
+                                   float *key_grad_ptr,
+                                   float const *value_ptr,
+                                   float *value_grad_ptr,
+                                   float const *weight_ptr,
+                                   float *weight_grad_ptr,
+                                   float const *output_grad_ptr) {
   checkCUDNN(cudnnSetStream(device_state.handle.dnn, stream));
 
   checkCUDNN(cudnnMultiHeadAttnBackwardData(device_state.handle.dnn,
@@ -302,8 +302,8 @@ void gpu_backward_kernel(cudaStream_t stream,
                                         device_state.reserveSpace));
 }
 
-void gpu_cleanup_kernel(Allocator &allocator,
-                        MHAPerDeviceState const &device_state) {
+void attention_gpu_cleanup_kernel(Allocator &allocator,
+                                  MHAPerDeviceState const &device_state) {
   free(device_state.loWinIdx);
   free(device_state.hiWinIdx);
   checkCUDNN(cudnnDestroyAttnDescriptor(device_state.attnDesc));
@@ -313,4 +313,4 @@ void gpu_cleanup_kernel(Allocator &allocator,
   checkCUDNN(cudnnDestroySeqDataDescriptor(device_state.oDesc));
 }
 
-} // namespace FlexFlow::Kernels::MultiHeadAttention
+} // namespace FlexFlow

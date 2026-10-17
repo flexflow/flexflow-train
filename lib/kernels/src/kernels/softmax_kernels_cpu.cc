@@ -15,33 +15,7 @@ namespace FlexFlow {
 void softmax_cpu_forward_kernel(SoftmaxAttrs const &attrs,
                                 GenericTensorAccessorR const &input,
                                 GenericTensorAccessorW const &output) {
-  Allocator cpu_allocator = create_local_cpu_memory_allocator();
-
-  GenericTensorAccessorW exponentiated =
-      tensor_accessor_exp(input, cpu_allocator);
-
-  GenericTensorAccessorW denominator = reduce_tensor_accessor_in_dims(
-      exponentiated,
-      std::set<ff_dim_t>{attrs.dim},
-      cpu_allocator,
-      overload{
-          [&](std::vector<float> const &input_values) -> float {
-            return sum(input_values);
-          },
-          [](auto const &x) -> get_element_type_t<decltype(x)> { PANIC(); },
-      });
-
-  TensorDims promoted_dims = input.shape.dims;
-  promoted_dims.ff_ordered.at(attrs.dim) = 1_p;
-
-  GenericTensorAccessorR promoted_denominator =
-      tensor_accessor_promote_dims(denominator, promoted_dims);
-
-  GenericTensorAccessorW broadcasted_denominator = tensor_accessor_broadcast(
-      promoted_denominator, input.shape.dims, cpu_allocator);
-
-  return tensor_accessor_elementwise_divide_to(
-      exponentiated, broadcasted_denominator, output);
+  tensor_accessor_softmax_to(input, nonempty_set<ff_dim_t>{attrs.dim}, output);
 }
 
 void softmax_cpu_backward_kernel(SoftmaxAttrs const &attrs,

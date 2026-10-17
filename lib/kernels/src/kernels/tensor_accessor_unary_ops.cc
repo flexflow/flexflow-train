@@ -2,6 +2,9 @@
 #include "kernels/datatype_dispatch.h"
 #include "kernels/fill_tensor_accessor.h"
 #include "kernels/map_tensor_accessors.h"
+#include "kernels/reduce_tensor_accessor.h"
+#include "kernels/tensor_accessor_binary_ops.h"
+#include "kernels/tensor_accessor_promote_dims.h"
 #include "op-attrs/datatype_value.h"
 #include "op-attrs/ff_ordered/ff_ordered_concat.h"
 #include "op-attrs/ff_ordered/ff_ordered_reversed.h"
@@ -10,6 +13,8 @@
 #include "op-attrs/tensor_dims_coord.h"
 #include "utils/containers/contains.h"
 #include "utils/containers/is_subseteq_of.h"
+#include "utils/containers/maximum.h"
+#include "utils/containers/sum.h"
 #include <cmath>
 
 namespace FlexFlow {
@@ -332,6 +337,56 @@ GenericTensorAccessorW
   tensor_accessor_reduce_to(input, reduction_dims, output);
 
   return output;
+}
+
+GenericTensorAccessorW
+    tensor_accessor_softmax(GenericTensorAccessorR const &input,
+                            nonempty_set<ff_dim_t> const &dims,
+                            Allocator &output_allocator) {
+  TensorShape output_shape = input.shape;
+
+  GenericTensorAccessorW output =
+      output_allocator.allocate_tensor(output_shape);
+
+  tensor_accessor_softmax_to(input, dims, output);
+
+  return output;
+}
+
+void tensor_accessor_softmax_to(GenericTensorAccessorR const &input,
+                                nonempty_set<ff_dim_t> const &dims,
+                                GenericTensorAccessorW const &output) {
+  Allocator cpu_allocator = create_local_cpu_memory_allocator();
+
+  GenericTensorAccessorW maxes = reduce_broadcast_tensor_accessor_in_dims(
+      input,
+      dims.unwrap_as_set(),
+      cpu_allocator,
+      overload{
+          [&](std::vector<float> const &input_values) -> float {
+            return maximum(input_values);
+          },
+          [](auto const &x) -> get_element_type_t<decltype(x)> { PANIC(); },
+      });
+
+  GenericTensorAccessorW scaled_by_maxes =
+      tensor_accessor_elementwise_subtract(input, maxes, cpu_allocator);
+
+  GenericTensorAccessorW exponentiated =
+      tensor_accessor_exp(scaled_by_maxes, cpu_allocator);
+
+  GenericTensorAccessorW denominator = reduce_broadcast_tensor_accessor_in_dims(
+      exponentiated,
+      dims.unwrap_as_set(),
+      cpu_allocator,
+      overload{
+          [&](std::vector<float> const &input_values) -> float {
+            return sum(input_values);
+          },
+          [](auto const &x) -> get_element_type_t<decltype(x)> { PANIC(); },
+      });
+
+  tensor_accessor_elementwise_divide_to(exponentiated, denominator, output);
 }
 
 } // namespace FlexFlow

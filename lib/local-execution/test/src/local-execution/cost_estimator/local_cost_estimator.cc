@@ -149,26 +149,63 @@ TEST_SUITE(FF_CUDA_TEST_SUITE) {
       positive_int feature_size = 36_p;
 
       DataType dtype = DataType::FLOAT;
-      ParallelTensorShape inputs_shape = lift_shape_to_parallel(TensorShape{
+
+      TensorShape inputs_shape = TensorShape{
           TensorDims{
-              FFOrdered<positive_int>{batch_size, seq_len, feature_size}},
+              FFOrdered<positive_int>{
+                  batch_size,
+                  seq_len,
+                  feature_size,
+              },
+          },
           DataType::FLOAT,
-      });
+      };
 
-      ParallelTensorShape weights_shape = attention_get_weights_parallel_shape(
+      TensorShape weights_shape = TensorShape{
+          TensorDims{
+              FFOrdered<positive_int>{
+                  feature_size * embed_dim * 3_p + embed_dim * embed_dim,
+              },
+          },
+          DataType::FLOAT,
+      };
+
+      ParallelTensorShape inputs_parallel_shape =
+          lift_shape_to_parallel(inputs_shape);
+      ParallelTensorDimDegrees inputs_degrees =
+          get_parallel_degrees(inputs_parallel_shape);
+
+      ParallelTensorShape weights_parallel_shape =
+          parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+              attention_get_weights_parallel_dim_degrees(
+                  attrs, inputs_degrees, inputs_degrees, inputs_degrees),
+              weights_shape);
+
+      TensorShape output_shape = attention_get_output_shape(
           attrs, inputs_shape, inputs_shape, inputs_shape);
 
-      ParallelTensorShape output_shape = attention_get_output_parallel_shape(
-          attrs, inputs_shape, inputs_shape, inputs_shape);
+      ParallelTensorShape output_parallel_shape =
+          parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+              attention_get_output_parallel_dim_degrees(
+                  attrs, inputs_degrees, inputs_degrees, inputs_degrees),
+              output_shape);
 
       OpCostEstimateKey op_cost_estimate_key = OpCostEstimateKey{
           /*op_attrs=*/PCGOperatorAttrs{attrs},
           /*input_shapes=*/
-          {{TensorSlotName::QUERY, inputs_shape},
-           {TensorSlotName::KEY, inputs_shape},
-           {TensorSlotName::VALUE, inputs_shape}},
-          /*weight_shapes=*/{{TensorSlotName::WEIGHT, weights_shape}},
-          /*output_shapes=*/{{TensorSlotName::OUTPUT, output_shape}},
+          {
+              {TensorSlotName::QUERY, inputs_parallel_shape},
+              {TensorSlotName::KEY, inputs_parallel_shape},
+              {TensorSlotName::VALUE, inputs_parallel_shape},
+          },
+          /*weight_shapes=*/
+          {
+              {TensorSlotName::WEIGHT, weights_parallel_shape},
+          },
+          /*output_shapes=*/
+          {
+              {TensorSlotName::OUTPUT, output_parallel_shape},
+          },
           /*optimizer_attrs=*/optimizer_attrs,
           /*machine_view=*/
           make_1d_machine_view(MachineSpaceCoordinate{0_n, 0_n},

@@ -1,31 +1,38 @@
 #ifndef _FLEXFLOW_LIB_KERNELS_INCLUDE_KERNELS_ATTENTION_KERNELS_CPU_H
 #define _FLEXFLOW_LIB_KERNELS_INCLUDE_KERNELS_ATTENTION_KERNELS_CPU_H
 
-#include "kernels/allocation.h"
-#include "kernels/device.h"
-#include "kernels/device_stream_t.dtg.h"
-#include "kernels/ff_handle.h"
-#include "kernels/mha_per_device_state.dtg.h"
-#include <memory>
+#include "kernels/accessor.h"
+#include "op-attrs/ops/attention_attrs.dtg.h"
 
-namespace FlexFlow::Kernels::MultiHeadAttention {
+namespace FlexFlow {
 
-void cpu_forward_kernel(float const *query_ptr,
-                        float const *key_ptr,
-                        float const *value_ptr,
-                        float const *weight_ptr,
-                        float *output_ptr);
+void attention_cpu_forward_kernel(
+    MultiHeadAttentionAttrs const &attrs,
+    GenericTensorAccessorR const &query,
+    GenericTensorAccessorR const &key,
+    GenericTensorAccessorR const &value,
+    GenericTensorAccessorR const &weights,
+    std::optional<GenericTensorAccessorR> const &input_bias,
+    std::optional<GenericTensorAccessorR> const &output_bias,
+    GenericTensorAccessorW const &output);
 
-void cpu_backward_kernel(float const *query_ptr,
-                         float *query_grad_ptr,
-                         float const *key_ptr,
-                         float *key_grad_ptr,
-                         float const *value_ptr,
-                         float *value_grad_ptr,
-                         float const *weight_ptr,
-                         float *weight_grad_ptr,
-                         float const *output_grad_ptr);
+void attention_cpu_backward_kernel(
+    MultiHeadAttentionAttrs const &attrs,
+    GenericTensorAccessorR const &query,
+    GenericTensorAccessorW const &query_grad,
+    GenericTensorAccessorR const &key,
+    GenericTensorAccessorW const &key_grad,
+    GenericTensorAccessorR const &value,
+    GenericTensorAccessorW const &value_grad,
+    GenericTensorAccessorR const &weights,
+    GenericTensorAccessorW const &weights_grad,
+    std::optional<GenericTensorAccessorR> const &input_bias,
+    std::optional<GenericTensorAccessorW> const &input_bias_grad,
+    std::optional<GenericTensorAccessorR> const &output_bias,
+    std::optional<GenericTensorAccessorW> const &output_bias_grad,
+    GenericTensorAccessorR const &output,
+    GenericTensorAccessorR const &output_grad);
 
-} // namespace FlexFlow::Kernels::MultiHeadAttention
+} // namespace FlexFlow
 
 #endif

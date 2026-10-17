@@ -24,8 +24,6 @@
 
 namespace FlexFlow {
 
-using namespace FlexFlow::Kernels::MultiHeadAttention;
-
 static DeviceSpecificPerDeviceOpState
     init_task_impl(TaskArgumentAccessor const &acc) {
   MultiHeadAttentionAttrs attrs =
@@ -59,7 +57,7 @@ static DeviceSpecificPerDeviceOpState
   positive_int num_samples = parsed.batch_size;
   positive_int num_heads = attrs.num_heads;
 
-  std::optional<MHAPerDeviceState> per_device_state = init_kernel(
+  std::optional<MHAPerDeviceState> per_device_state = attention_init_kernel(
       /*device_type=*/kernel_device_type,
       /*per_device_ff_handle=*/handle,
       /*allocator=*/allocator,
@@ -83,75 +81,100 @@ static DeviceSpecificPerDeviceOpState
 
 static std::optional<milliseconds_t>
     forward_task_impl(TaskArgumentAccessor const &acc) {
+  MultiHeadAttentionAttrs attrs =
+      acc.get_op_attrs().require_multi_head_attention();
+
   auto query = acc.get_tensor<Permissions::RO>(TensorSlotName::QUERY);
   auto key = acc.get_tensor<Permissions::RO>(TensorSlotName::KEY);
   auto value = acc.get_tensor<Permissions::RO>(TensorSlotName::VALUE);
   auto weight = acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
-  auto output = acc.get_tensor<Permissions::WO>(TensorSlotName::OUTPUT);
+
+  std::optional<GenericTensorAccessorR> input_bias = std::nullopt;
+  std::optional<GenericTensorAccessorR> output_bias = std::nullopt;
+  if (attrs.bias) {
+    input_bias = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT_BIAS);
+    output_bias = acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT_BIAS);
+  }
+
+  auto output = acc.get_tensor<Permissions::RW>(TensorSlotName::OUTPUT);
 
   std::optional<ProfilingSettings> profiling = acc.get_profiling_settings();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
   std::optional<MHAPerDeviceState> per_device_state =
       acc.get_per_device_op_state().require_mha();
 
-  return profile(forward_kernel,
+  return profile(attention_forward_kernel,
                  profiling,
                  kernel_device_type,
                  "[MultiHeadAttention] forward_time = {:.2lf}ms\n",
                  per_device_state,
-                 query.get_float_ptr(),
-                 key.get_float_ptr(),
-                 value.get_float_ptr(),
-                 weight.get_float_ptr(),
-                 output.get_float_ptr());
+                 attrs,
+                 query,
+                 key,
+                 value,
+                 weight,
+                 input_bias,
+                 output_bias,
+                 output);
 }
 
 static std::optional<milliseconds_t>
     backward_task_impl(TaskArgumentAccessor const &acc) {
+  MultiHeadAttentionAttrs attrs =
+      acc.get_op_attrs().require_multi_head_attention();
+
   auto query = acc.get_tensor<Permissions::RO>(TensorSlotName::QUERY);
   auto key = acc.get_tensor<Permissions::RO>(TensorSlotName::KEY);
   auto value = acc.get_tensor<Permissions::RO>(TensorSlotName::VALUE);
-  auto weight = acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
+  auto weights = acc.get_tensor<Permissions::RO>(TensorSlotName::WEIGHT);
+  auto output = acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT);
 
-  auto output_grad =
-      acc.get_tensor_grad<Permissions::RO>(TensorSlotName::OUTPUT);
-  auto weight_grad =
-      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::WEIGHT);
   auto query_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::QUERY);
   auto key_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::KEY);
   auto value_grad = acc.get_tensor_grad<Permissions::RW>(TensorSlotName::VALUE);
+  auto weights_grad =
+      acc.get_tensor_grad<Permissions::RW>(TensorSlotName::WEIGHT);
+  auto output_grad =
+      acc.get_tensor_grad<Permissions::RO>(TensorSlotName::OUTPUT);
+
+  std::optional<GenericTensorAccessorR> input_bias = std::nullopt;
+  std::optional<GenericTensorAccessorW> input_bias_grad = std::nullopt;
+  std::optional<GenericTensorAccessorR> output_bias = std::nullopt;
+  std::optional<GenericTensorAccessorW> output_bias_grad = std::nullopt;
+  if (attrs.bias) {
+    input_bias = acc.get_tensor<Permissions::RO>(TensorSlotName::INPUT_BIAS);
+    input_bias_grad =
+        acc.get_tensor_grad<Permissions::RW>(TensorSlotName::INPUT_BIAS);
+    output_bias = acc.get_tensor<Permissions::RO>(TensorSlotName::OUTPUT_BIAS);
+    output_bias_grad =
+        acc.get_tensor_grad<Permissions::RW>(TensorSlotName::OUTPUT_BIAS);
+  }
 
   std::optional<ProfilingSettings> profiling = acc.get_profiling_settings();
   DeviceType kernel_device_type = acc.get_kernel_device_type();
   std::optional<MHAPerDeviceState> per_device_state =
       acc.get_per_device_op_state().require_mha();
 
-  float *key_grad_ptr =
-      (key_grad == query_grad) ? nullptr : key_grad.get_float_ptr();
-  float *value_grad_ptr = (value_grad == query_grad || value_grad == key_grad)
-                              ? nullptr
-                              : value_grad.get_float_ptr();
-
-  ASSERT(value_grad.shape == value.shape);
-  ASSERT(key_grad.shape == key.shape);
-
-  ASSERT(query_grad.shape == query.shape);
-  ASSERT(weight_grad.shape == weight.shape);
-
-  return profile(backward_kernel,
+  return profile(attention_backward_kernel,
                  profiling,
                  kernel_device_type,
                  "[MultiHeadAttention] backward_time = {:.2lf}ms\n",
                  per_device_state,
-                 query.get_float_ptr(),
-                 query_grad.get_float_ptr(),
-                 key.get_float_ptr(),
-                 key_grad_ptr,
-                 value.get_float_ptr(),
-                 value_grad_ptr,
-                 weight.get_float_ptr(),
-                 weight_grad.get_float_ptr(),
-                 output_grad.get_float_ptr());
+                 attrs,
+                 query,
+                 query_grad,
+                 key,
+                 key_grad,
+                 value,
+                 value_grad,
+                 weights,
+                 weights_grad,
+                 input_bias,
+                 input_bias_grad,
+                 output_bias,
+                 output_bias_grad,
+                 output,
+                 output_grad);
 }
 
 TaskImplFunction get_attention_init_task_impl() {

@@ -31,6 +31,11 @@ void tensor_accessor_elementwise_add_to(GenericTensorAccessorR const &lhs,
       output);
 }
 
+void tensor_accessor_elementwise_add_to_inplace(
+    GenericTensorAccessorR const &lhs, GenericTensorAccessorW const &output) {
+  tensor_accessor_elementwise_add_to(lhs, output, output);
+}
+
 GenericTensorAccessorW
     tensor_accessor_elementwise_subtract(GenericTensorAccessorR const &lhs,
                                          GenericTensorAccessorR const &rhs,

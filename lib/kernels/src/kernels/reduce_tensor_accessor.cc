@@ -20,4 +20,10 @@ template GenericTensorAccessorW
 template int32_t reduce_tensor_accessor_in_all_dims<DataType::INT32>(
     GenericTensorAccessorR const &, F &&);
 
+template GenericTensorAccessorW
+    reduce_broadcast_tensor_accessor_in_dims(GenericTensorAccessorR const &,
+                                             std::set<ff_dim_t> const &,
+                                             Allocator &,
+                                             F &&);
+
 } // namespace FlexFlow

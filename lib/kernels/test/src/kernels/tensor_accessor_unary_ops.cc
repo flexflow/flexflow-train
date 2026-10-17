@@ -1,4 +1,5 @@
 #include "kernels/tensor_accessor_unary_ops.h"
+#include "kernels/accessors_are_approximately_equal.h"
 #include "kernels/accessors_are_equal.h"
 #include "kernels/create_accessor_with_contents.h"
 #include "kernels/format_accessor_contents.h"
@@ -385,6 +386,116 @@ TEST_SUITE(FF_TEST_SUITE) {
 
       CHECK_MESSAGE(accessors_are_equal(result, correct),
                     check_kv("result", format_accessor_w_contents(result)));
+    }
+  }
+
+  TEST_CASE("tensor_accessor_softmax") {
+    Allocator cpu_allocator = create_local_cpu_memory_allocator();
+
+    GenericTensorAccessorR input = create_2d_accessor_r_with_contents<float>(
+        {
+            {1, 2, 3},
+            {4, 5, 6},
+            {7, 8, 9},
+            {-1, -2, -3},
+        },
+        cpu_allocator);
+
+    SUBCASE("dims = {0}") {
+      GenericTensorAccessorW result = tensor_accessor_softmax(
+          /*input=*/input,
+          /*dims=*/
+          nonempty_set<ff_dim_t>{
+              ff_dim_t{0_n},
+          },
+          /*output_allocator=*/cpu_allocator);
+
+      GenericTensorAccessorR correct =
+          create_2d_accessor_r_with_contents<float>(
+              {
+                  {0.0023548827, 0.0023555316, 0.0023556193},
+                  {0.04729908, 0.047312114, 0.047313876},
+                  {0.9500274, 0.95028925, 0.95032465},
+                  {0.00031869867, 4.3143067e-05, 5.8389965e-06},
+              },
+              cpu_allocator);
+
+      CHECK_MESSAGE(accessors_are_approximately_equal(result, correct),
+                    check_kv("result", format_accessor_w_contents(result)));
+    }
+
+    SUBCASE("dims = {1}") {
+      GenericTensorAccessorW result = tensor_accessor_softmax(
+          /*input=*/input,
+          /*dims=*/
+          nonempty_set<ff_dim_t>{
+              ff_dim_t{1_n},
+          },
+          /*output_allocator=*/cpu_allocator);
+
+      GenericTensorAccessorR correct =
+          create_2d_accessor_r_with_contents<float>(
+              {
+                  {0.090030566, 0.24472848, 0.6652409},
+                  {0.090030566, 0.24472848, 0.6652409},
+                  {0.090030566, 0.24472848, 0.6652409},
+                  {0.6652409, 0.24472848, 0.090030566},
+              },
+              cpu_allocator);
+
+      CHECK_MESSAGE(accessors_are_approximately_equal(result, correct),
+                    check_kv("result", format_accessor_w_contents(result)));
+    }
+
+    SUBCASE("dims = {0, 1}") {
+      GenericTensorAccessorW result = tensor_accessor_softmax(
+          /*input=*/input,
+          /*dims=*/
+          nonempty_set<ff_dim_t>{
+              ff_dim_t{0_n},
+              ff_dim_t{1_n},
+          },
+          /*output_allocator=*/cpu_allocator);
+
+      GenericTensorAccessorR correct =
+          create_2d_accessor_r_with_contents<float>(
+              {
+                  {
+                      0.00021206983365118504,
+                      0.0005764655652455986,
+                      0.0015669959830120206,
+                  },
+                  {
+                      0.004259536508470774,
+                      0.011578621342778206,
+                      0.031473953276872635,
+                  },
+                  {
+                      0.0855550765991211,
+                      0.2325628250837326,
+                      0.6321712732315063,
+                  },
+                  {
+                      2.870053140213713e-05,
+                      1.0558334906818345e-05,
+                      3.884194484271575e-06,
+                  },
+              },
+              cpu_allocator);
+
+      CHECK_MESSAGE(accessors_are_approximately_equal(result, correct),
+                    check_kv("result", format_accessor_w_contents(result)));
+    }
+
+    SUBCASE("dims = {0, 2} (ie dim out of bounds)") {
+      CHECK_THROWS(tensor_accessor_softmax(
+          /*input=*/input,
+          /*dims=*/
+          nonempty_set<ff_dim_t>{
+              ff_dim_t{0_n},
+              ff_dim_t{2_n},
+          },
+          /*output_allocator=*/cpu_allocator));
     }
   }
 }

@@ -4,6 +4,7 @@
 #include "kernels/accessor.h"
 #include "kernels/allocation.h"
 #include "op-attrs/tensor_dim_permutation.h"
+#include "utils/nonempty_set/nonempty_set.h"
 
 namespace FlexFlow {
 
@@ -69,6 +70,15 @@ GenericTensorAccessorW
 void tensor_accessor_reduce_to(GenericTensorAccessorR const &input,
                                std::set<ff_dim_t> const &dims,
                                GenericTensorAccessorW const &output);
+
+GenericTensorAccessorW
+    tensor_accessor_softmax(GenericTensorAccessorR const &input,
+                            nonempty_set<ff_dim_t> const &dims,
+                            Allocator &output_allocator);
+
+void tensor_accessor_softmax_to(GenericTensorAccessorR const &input,
+                                nonempty_set<ff_dim_t> const &dims,
+                                GenericTensorAccessorW const &output);
 
 } // namespace FlexFlow
 

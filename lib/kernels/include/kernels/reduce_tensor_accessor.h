@@ -7,6 +7,8 @@
 #include "kernels/copy_tensor_accessor.h"
 #include "kernels/datatype_dispatch.h"
 #include "kernels/local_cpu_allocator.h"
+#include "kernels/tensor_accessor_promote_dims.h"
+#include "kernels/tensor_accessor_unary_ops.h"
 #include "kernels/values_are_approximately_equal.h"
 #include "op-attrs/tensor_dims_coord.h"
 #include "op-attrs/tensor_shape.h"
@@ -102,6 +104,31 @@ real_type_t<DT>
       reduce_tensor_accessor_in_dims(input, input_dims, cpu_allocator, f);
 
   return accessor_get_only_value<DT>(reduced);
+}
+
+template <typename F>
+GenericTensorAccessorW reduce_broadcast_tensor_accessor_in_dims(
+    GenericTensorAccessorR const &input,
+    std::set<ff_dim_t> const &dims,
+    Allocator &output_allocator,
+    F &&f) {
+  Allocator cpu_allocator = create_local_cpu_memory_allocator();
+
+  GenericTensorAccessorW reduced = reduce_tensor_accessor_in_dims<F>(
+      input, dims, cpu_allocator, std::move(f));
+
+  TensorDims promoted_dims = input.shape.dims;
+  for (ff_dim_t d : dims) {
+    promoted_dims.ff_ordered.at(d) = 1_p;
+  }
+
+  GenericTensorAccessorR promoted =
+      tensor_accessor_promote_dims(reduced, promoted_dims);
+
+  GenericTensorAccessorW broadcasted =
+      tensor_accessor_broadcast(promoted, input.shape.dims, output_allocator);
+
+  return broadcasted;
 }
 
 } // namespace FlexFlow

@@ -29,7 +29,7 @@ TEST_SUITE(FF_CUDA_TEST_SUITE) {
 
     Allocator allocator = create_local_cuda_memory_allocator();
 
-    MHAPerDeviceState state = Kernels::MultiHeadAttention::gpu_init_kernel(
+    MHAPerDeviceState state = attention_gpu_init_kernel(
         managed_handle.raw_handle(),
         allocator,
         /*num_samples=*/num_samples.int_from_positive_int(),
@@ -79,14 +79,13 @@ TEST_SUITE(FF_CUDA_TEST_SUITE) {
       GenericTensorAccessorW output_accessor =
           allocator.allocate_tensor(output_shape);
 
-      Kernels::MultiHeadAttention::gpu_forward_kernel(
-          managed_stream.raw_stream(),
-          state,
-          query_accessor.get_float_ptr(),
-          key_accessor.get_float_ptr(),
-          value_accessor.get_float_ptr(),
-          weight_accessor.get_float_ptr(),
-          output_accessor.get_float_ptr());
+      attention_gpu_forward_kernel(managed_stream.raw_stream(),
+                                   state,
+                                   query_accessor.get_float_ptr(),
+                                   key_accessor.get_float_ptr(),
+                                   value_accessor.get_float_ptr(),
+                                   weight_accessor.get_float_ptr(),
+                                   output_accessor.get_float_ptr());
 
       CHECK(contains_non_zero(output_accessor));
     }
@@ -103,20 +102,19 @@ TEST_SUITE(FF_CUDA_TEST_SUITE) {
       GenericTensorAccessorW output_grad_accessor =
           create_random_filled_accessor_w(output_shape, allocator);
 
-      Kernels::MultiHeadAttention::gpu_backward_kernel(
-          managed_stream.raw_stream(),
-          state,
-          query_accessor.get_float_ptr(),
-          query_grad_accessor.get_float_ptr(),
-          key_accessor.get_float_ptr(),
-          key_grad_accessor.get_float_ptr(),
-          value_accessor.get_float_ptr(),
-          value_grad_accessor.get_float_ptr(),
-          weight_accessor.get_float_ptr(),
-          weight_grad_accessor.get_float_ptr(),
-          output_grad_accessor.get_float_ptr());
+      attention_gpu_backward_kernel(managed_stream.raw_stream(),
+                                    state,
+                                    query_accessor.get_float_ptr(),
+                                    query_grad_accessor.get_float_ptr(),
+                                    key_accessor.get_float_ptr(),
+                                    key_grad_accessor.get_float_ptr(),
+                                    value_accessor.get_float_ptr(),
+                                    value_grad_accessor.get_float_ptr(),
+                                    weight_accessor.get_float_ptr(),
+                                    weight_grad_accessor.get_float_ptr(),
+                                    output_grad_accessor.get_float_ptr());
     }
 
-    Kernels::MultiHeadAttention::gpu_cleanup_kernel(allocator, state);
+    attention_gpu_cleanup_kernel(allocator, state);
   }
 }
