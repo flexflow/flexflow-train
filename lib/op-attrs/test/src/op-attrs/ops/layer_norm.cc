@@ -1,4 +1,9 @@
 #include "op-attrs/ops/layer_norm.h"
+#include "kernels/accessor.h"
+#include "kernels/create_zero_filled_accessor.h"
+#include "kernels/emulated_parallel_tensor/shard_signature_instance_is_valid.h"
+#include "kernels/layer_norm_kernels_cpu.h"
+#include "kernels/local_cpu_allocator.h"
 #include "op-attrs/parallel_tensor_shape.h"
 #include "utils/expected.h"
 #include "utils/fmt/expected.h"
@@ -465,182 +470,148 @@ TEST_SUITE(FF_TEST_SUITE) {
     }
   }
 
-  TEST_CASE("layer_norm_get_output_parallel_shape") {
-    // since most of the edge cases are already tested in
-    // layer_norm_get_output_shape and
-    // layer_norm_get_output_parallel_dim_degrees, here we just do a
-    // basic check that they compose
+  TEST_CASE("layer_norm_get_task_group") {
+    Allocator cpu_allocator = create_local_cpu_memory_allocator();
 
-    ParallelTensorShape input_shape = ParallelTensorShape{
-        ParallelTensorDims{
-            FFOrdered<ShardParallelDim>{
-                ShardParallelDim{49_p, 7_p},
-                ShardParallelDim{13_p, 1_p},
-                ShardParallelDim{16_p, 2_p},
-                ShardParallelDim{12_p, 1_p},
-            },
-            ReplicaParallelDimSet{
-                SumDegree{1_p},
-                DiscardCopyDegree{5_p},
+    TensorShape input_shape = TensorShape{
+        TensorDims{
+            FFOrdered{
+                6_p,
+                4_p,
+                5_p,
             },
         },
         DataType::FLOAT,
     };
 
-    SUBCASE("elementwise_affine = true") {
-      LayerNormAttrs attrs = mk_attrs(true);
-
-      ParallelTensorShape result =
-          layer_norm_get_output_parallel_shape(attrs, input_shape);
-
-      ParallelTensorShape correct = ParallelTensorShape{
-          ParallelTensorDims{
-              FFOrdered<ShardParallelDim>{
-                  ShardParallelDim{49_p, 7_p},
-                  ShardParallelDim{13_p, 1_p},
-                  ShardParallelDim{16_p, 2_p},
-                  ShardParallelDim{12_p, 1_p},
-              },
-              ReplicaParallelDimSet{
-                  SumDegree{5_p},
-                  DiscardCopyDegree{1_p},
-              },
+    auto mk_dim_degrees =
+        [&](int sum_degree,
+            int discard_copy_degree,
+            int dim0_shard_degree,
+            int dim1_shard_degree,
+            int dim2_shard_degree) -> ParallelTensorDimDegrees {
+      return ParallelTensorDimDegrees{
+          /*sum_degree=*/SumDegree{positive_int{sum_degree}},
+          /*discard_copy_degree=*/
+          DiscardCopyDegree{positive_int{discard_copy_degree}},
+          /*shard_degrees=*/
+          FFOrdered{
+              positive_int{dim0_shard_degree},
+              positive_int{dim1_shard_degree},
+              positive_int{dim2_shard_degree},
           },
-          DataType::FLOAT,
+      };
+    };
+
+    auto run_layer_norm =
+        [&](LayerNormAttrs const &attrs,
+            std::map<TensorSlotName, GenericTensorAccessorR> const
+                &incoming_shards)
+        -> std::map<TensorSlotName, GenericTensorAccessorR> {
+      GenericTensorAccessorR input_shard =
+          incoming_shards.at(TensorSlotName::INPUT);
+      TensorShape output_shard_shape = layer_norm_get_output_shape(
+          attrs, get_tensor_shape_for_accessor_r(input_shard));
+      GenericTensorAccessorW output_shard =
+          create_zero_filled_accessor_w(output_shard_shape, cpu_allocator);
+
+      layer_norm_cpu_forward_kernel(
+          /*attrs=*/attrs,
+          /*input=*/input_shard,
+          /*output=*/output_shard,
+          /*gamma=*/try_at(incoming_shards, TensorSlotName::GAMMA),
+          /*beta=*/try_at(incoming_shards, TensorSlotName::BETA));
+
+      return std::map<TensorSlotName, GenericTensorAccessorR>{
+          {
+              TensorSlotName::OUTPUT,
+              read_only_accessor_from_write_accessor(output_shard),
+          },
+      };
+    };
+
+    auto layer_norm_shard_signature_instance_is_valid =
+        [&](LayerNormAttrs const &attrs,
+            ParallelTensorDimDegrees const &input_degrees) -> bool {
+      ParallelTensorShape input_parallel_shape =
+          parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+              input_degrees, input_shape);
+
+      std::map<TensorSlotName, ParallelTensorShape> incoming_shapes = {
+          {
+              TensorSlotName::INPUT,
+              input_parallel_shape,
+          },
       };
 
-      CHECK(result == correct);
-    }
+      if (attrs.elementwise_affine) {
+        ParallelTensorShape gamma_weights_parallel_shape =
+            parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+                layer_norm_get_gamma_weights_parallel_dim_degrees(
+                    attrs, input_degrees),
+                layer_norm_get_gamma_weights_shape(attrs, input_shape));
 
-    SUBCASE("elementwise_affine = false") {
-      LayerNormAttrs attrs = mk_attrs(false);
+        incoming_shapes.insert(
+            {TensorSlotName::GAMMA, gamma_weights_parallel_shape});
 
-      ParallelTensorShape result =
-          layer_norm_get_output_parallel_shape(attrs, input_shape);
+        ParallelTensorShape beta_weights_parallel_shape =
+            parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+                layer_norm_get_beta_weights_parallel_dim_degrees(attrs,
+                                                                 input_degrees),
+                layer_norm_get_beta_weights_shape(attrs, input_shape));
 
-      ParallelTensorShape correct = ParallelTensorShape{
-          ParallelTensorDims{
-              FFOrdered<ShardParallelDim>{
-                  ShardParallelDim{49_p, 7_p},
-                  ShardParallelDim{13_p, 1_p},
-                  ShardParallelDim{16_p, 2_p},
-                  ShardParallelDim{12_p, 1_p},
-              },
-              ReplicaParallelDimSet{
-                  SumDegree{5_p},
-                  DiscardCopyDegree{1_p},
-              },
+        incoming_shapes.insert(
+            {TensorSlotName::BETA, beta_weights_parallel_shape});
+      }
+
+      return standard_operator_shard_signature_instance_is_valid(
+          /*attrs=*/ComputationGraphOpAttrs{attrs},
+          /*incoming_shapes=*/incoming_shapes,
+          /*run_op=*/
+          [&](std::map<TensorSlotName, GenericTensorAccessorR> const
+                  &incoming_shards)
+              -> std::map<TensorSlotName, GenericTensorAccessorR> {
+            return run_layer_norm(attrs, incoming_shards);
           },
-          DataType::FLOAT,
-      };
-
-      CHECK(result == correct);
-    }
-  }
-
-  TEST_CASE("layer_norm_get_gamma_weights_parallel_shape") {
-    // since most of the edge cases are already tested in
-    // layer_norm_get_gamma_weights_shape and
-    // layer_norm_get_gamma_weights_parallel_dim_degrees, here we just do a
-    // basic check that they compose
-
-    ParallelTensorShape input_shape = ParallelTensorShape{
-        ParallelTensorDims{
-            FFOrdered<ShardParallelDim>{
-                ShardParallelDim{49_p, 7_p},
-                ShardParallelDim{13_p, 1_p},
-                ShardParallelDim{16_p, 2_p},
-                ShardParallelDim{12_p, 1_p},
-            },
-            ReplicaParallelDimSet{
-                SumDegree{1_p},
-                DiscardCopyDegree{5_p},
-            },
-        },
-        DataType::FLOAT,
+          /*seed=*/0);
     };
 
     SUBCASE("elementwise_affine = true") {
-      LayerNormAttrs attrs = mk_attrs(true);
-
-      ParallelTensorShape result =
-          layer_norm_get_gamma_weights_parallel_shape(attrs, input_shape);
-
-      ParallelTensorShape correct = ParallelTensorShape{
-          ParallelTensorDims{
-              FFOrdered<ShardParallelDim>{
-                  ShardParallelDim{13_p, 1_p},
-                  ShardParallelDim{12_p, 1_p},
-              },
-              ReplicaParallelDimSet{
-                  SumDegree{5_p},
-                  DiscardCopyDegree{7_p * 2_p},
-              },
+      LayerNormAttrs attrs = LayerNormAttrs{
+          /*axes=*/std::set<ff_dim_t>{
+              ff_dim_t{1_n},
+              ff_dim_t{2_n},
           },
-          DataType::FLOAT,
+          /*elementwise_affine=*/true,
+          /*eps=*/1.0f,
       };
 
-      CHECK(result == correct);
+      SUBCASE("data parallelism") {
+        ParallelTensorDimDegrees input_dim_degrees =
+            mk_dim_degrees(1, 1, 2, 1, 1);
+
+        CHECK(layer_norm_shard_signature_instance_is_valid(attrs,
+                                                           input_dim_degrees));
+      }
     }
 
     SUBCASE("elementwise_affine = false") {
-      LayerNormAttrs attrs = mk_attrs(false);
-
-      CHECK_THROWS(
-          layer_norm_get_gamma_weights_parallel_shape(attrs, input_shape));
-    }
-  }
-
-  TEST_CASE("layer_norm_get_beta_weights_parallel_shape") {
-    // since most of the edge cases are already tested in
-    // layer_norm_get_beta_weights_shape and
-    // layer_norm_get_beta_weights_parallel_dim_degrees, here we just do a
-    // basic check that they compose
-
-    ParallelTensorShape input_shape = ParallelTensorShape{
-        ParallelTensorDims{
-            FFOrdered<ShardParallelDim>{
-                ShardParallelDim{49_p, 7_p},
-                ShardParallelDim{13_p, 1_p},
-                ShardParallelDim{16_p, 2_p},
-                ShardParallelDim{12_p, 1_p},
-            },
-            ReplicaParallelDimSet{
-                SumDegree{1_p},
-                DiscardCopyDegree{5_p},
-            },
-        },
-        DataType::FLOAT,
-    };
-
-    SUBCASE("elementwise_affine = true") {
-      LayerNormAttrs attrs = mk_attrs(true);
-
-      ParallelTensorShape result =
-          layer_norm_get_beta_weights_parallel_shape(attrs, input_shape);
-
-      ParallelTensorShape correct = ParallelTensorShape{
-          ParallelTensorDims{
-              FFOrdered<ShardParallelDim>{
-                  ShardParallelDim{13_p, 1_p},
-                  ShardParallelDim{12_p, 1_p},
-              },
-              ReplicaParallelDimSet{
-                  SumDegree{5_p},
-                  DiscardCopyDegree{7_p * 2_p},
-              },
+      LayerNormAttrs attrs = LayerNormAttrs{
+          /*axes=*/std::set<ff_dim_t>{
+              ff_dim_t{1_n},
+              ff_dim_t{2_n},
           },
-          DataType::FLOAT,
+          /*elementwise_affine=*/false,
+          /*eps=*/1.0f,
       };
 
-      CHECK(result == correct);
-    }
+      SUBCASE("data parallelism") {
+        ParallelTensorDimDegrees input_dim_degrees =
+            mk_dim_degrees(1, 1, 2, 1, 1);
 
-    SUBCASE("elementwise_affine = false") {
-      LayerNormAttrs attrs = mk_attrs(false);
-
-      CHECK_THROWS(
-          layer_norm_get_beta_weights_parallel_shape(attrs, input_shape));
+        CHECK(layer_norm_shard_signature_instance_is_valid(attrs,
+                                                           input_dim_degrees));
+      }
     }
   }
 }
