@@ -573,12 +573,16 @@ TEST_SUITE(FF_TEST_SUITE) {
 
       OperatorTaskSpaceToOperatorTaskSpaceMapping correct =
           OperatorTaskSpaceToOperatorTaskSpaceMapping{
-              DimDomainMapping<operator_task_space_dim_idx_t,
-                               operator_task_space_dim_idx_t>{
-                  bidict<DimCoord<operator_task_space_dim_idx_t>,
-                         DimCoord<operator_task_space_dim_idx_t>>{
-                      {make_coord(0_n), make_coord(0_n)},
-                      {make_coord(1_n), make_coord(1_n)},
+              DimDomainHemiuniqueMapping<operator_task_space_dim_idx_t,
+                                         operator_task_space_dim_idx_t>{
+                  HemiuniqueBinaryRelation<
+                      DimCoord<operator_task_space_dim_idx_t>,
+                      DimCoord<operator_task_space_dim_idx_t>>{
+                      bidict<DimCoord<operator_task_space_dim_idx_t>,
+                             DimCoord<operator_task_space_dim_idx_t>>{
+                          {make_coord(0_n), make_coord(0_n)},
+                          {make_coord(1_n), make_coord(1_n)},
+                      },
                   },
                   layer_1_task_space,
                   layer_2_task_space,
@@ -588,7 +592,7 @@ TEST_SUITE(FF_TEST_SUITE) {
       CHECK(result == correct);
     }
 
-    SUBCASE("nontrivial mapping (linear into linear)") {
+    SUBCASE("nontrivial mapping (relu into transpose)") {
       ParallelLayerAddedResult input = pcg_add_input_layer(pcg, input_shape);
       parallel_tensor_guid_t t_input =
           require_only_key(input.outputs, TensorSlotName::OUTPUT);
@@ -606,15 +610,10 @@ TEST_SUITE(FF_TEST_SUITE) {
       parallel_tensor_guid_t t_partition_input =
           require_only_key(partition_input.outputs, TensorSlotName::OUTPUT);
 
-      ParallelLayerAttrs transpose_attrs = ParallelLayerAttrs{
+      ParallelLayerAttrs reverse_attrs = ParallelLayerAttrs{
           /*op_attrs=*/PCGOperatorAttrs{
-              TransposeAttrs{
-                  TensorDimPermutation{
-                      bidict<ff_dim_t, ff_dim_t>{
-                          {ff_dim_t{0_n}, ff_dim_t{1_n}},
-                          {ff_dim_t{1_n}, ff_dim_t{0_n}},
-                      },
-                  },
+              ReverseAttrs{
+                  /*axis=*/ff_dim_t{0_n},
               },
           },
           /*name=*/std::nullopt,
@@ -635,7 +634,7 @@ TEST_SUITE(FF_TEST_SUITE) {
           require_only_key(layer_1.outputs, TensorSlotName::OUTPUT);
       ParallelLayerAddedResult layer_2 = add_parallel_layer(
           /*pcg=*/pcg,
-          /*layer_attrs=*/transpose_attrs,
+          /*layer_attrs=*/reverse_attrs,
           /*inputs=*/
           {
               {
@@ -672,17 +671,23 @@ TEST_SUITE(FF_TEST_SUITE) {
 
       OperatorTaskSpaceToOperatorTaskSpaceMapping correct =
           OperatorTaskSpaceToOperatorTaskSpaceMapping{
-              DimDomainMapping<operator_task_space_dim_idx_t,
-                               operator_task_space_dim_idx_t>{
-                  bidict<DimCoord<operator_task_space_dim_idx_t>,
-                         DimCoord<operator_task_space_dim_idx_t>>{
-                      {make_coord(0_n), make_coord(1_n)},
-                      {make_coord(1_n), make_coord(0_n)},
+              DimDomainHemiuniqueMapping<operator_task_space_dim_idx_t,
+                                         operator_task_space_dim_idx_t>{
+                  HemiuniqueBinaryRelation<
+                      DimCoord<operator_task_space_dim_idx_t>,
+                      DimCoord<operator_task_space_dim_idx_t>>{
+                      bidict<DimCoord<operator_task_space_dim_idx_t>,
+                             DimCoord<operator_task_space_dim_idx_t>>{
+                          {make_coord(0_n), make_coord(1_n)},
+                          {make_coord(1_n), make_coord(0_n)},
+                      },
                   },
                   layer_1_task_space,
                   layer_2_task_space,
               },
           };
+
+      CHECK(result == correct);
     }
   }
 }

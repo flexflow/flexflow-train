@@ -22,6 +22,7 @@
 #include "op-attrs/ops/repartition.h"
 #include "op-attrs/ops/replicate.h"
 #include "op-attrs/ops/reshape.h"
+#include "op-attrs/ops/reverse.h"
 #include "op-attrs/ops/softmax.h"
 #include "op-attrs/ops/split.h"
 #include "op-attrs/ops/transpose.h"
@@ -335,6 +336,18 @@ std::map<TensorSlotName, ParallelTensorDimDegrees> infer_output_degrees(
             {
                 TensorSlotName::OUTPUT,
                 reshape_get_output_parallel_dim_degrees(attrs, input),
+            },
+        };
+      },
+      [&](ReverseAttrs const &attrs)
+          -> std::map<TensorSlotName, ParallelTensorDimDegrees> {
+        ParallelTensorDimDegrees input =
+            require_only_key(input_degrees, TensorSlotName::INPUT);
+
+        return {
+            {
+                TensorSlotName::OUTPUT,
+                reverse_get_output_parallel_dim_degrees(attrs, input),
             },
         };
       },

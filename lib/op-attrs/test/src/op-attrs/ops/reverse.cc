@@ -65,7 +65,11 @@ TEST_SUITE(FF_TEST_SUITE) {
               1_p,
           }};
 
-      CHECK_THROWS(reverse_get_output_parallel_dim_degrees(attrs, input));
+      ParallelTensorDimDegrees result =
+          reverse_get_output_parallel_dim_degrees(attrs, input);
+      ParallelTensorDimDegrees correct = input;
+
+      CHECK(result == input);
     }
 
     SUBCASE("tensor is parallel in non-axis dims") {
@@ -175,6 +179,13 @@ TEST_SUITE(FF_TEST_SUITE) {
     SUBCASE("shard parallelism not in axis") {
       ParallelTensorDimDegrees input_dim_degrees =
           mk_dim_degrees(1, 1, 3, 1, 2, 1);
+
+      CHECK(reverse_shard_signature_instance_is_valid(input_dim_degrees));
+    }
+
+    SUBCASE("shard parallelism in axis") {
+      ParallelTensorDimDegrees input_dim_degrees =
+          mk_dim_degrees(1, 1, 1, 2, 1, 1);
 
       CHECK(reverse_shard_signature_instance_is_valid(input_dim_degrees));
     }

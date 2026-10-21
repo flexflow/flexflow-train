@@ -21,7 +21,12 @@ OperatorTaskSpace get_operator_task_space_for_mapping(
 ParallelTensorDimDegrees get_parallel_tensor_space_for_mapping(
     OperatorSpaceToParallelTensorSpaceMapping const &);
 
-OperatorSpaceToParallelTensorSpaceMapping get_identity_mapping(
+DimProjection<operator_task_space_dim_idx_t, parallel_tensor_dim_idx_t>
+    get_projection_for_op_to_ptensor_identity_mapping(
+        std::set<operator_task_space_dim_idx_t> const &task_space_dims,
+        std::set<parallel_tensor_dim_idx_t> const &parallel_tensor_space_dims);
+
+OperatorSpaceToParallelTensorSpaceMapping get_identity_op_to_ptensor_mapping(
     OperatorTaskSpace const &operator_task_space,
     ParallelTensorDimDegrees const &parallel_tensor_dim_degrees);
 

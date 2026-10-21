@@ -48,6 +48,18 @@ std::map<TensorSlotName, TensorRole>
       [&](LinearAttrs const &attrs) -> std::map<TensorSlotName, TensorRole> {
         return linear_get_tensor_roles(attrs);
       },
+      [&](ReverseAttrs const &attrs) -> std::map<TensorSlotName, TensorRole> {
+        return {
+            {
+                TensorSlotName::INPUT,
+                TensorRole::INPUT,
+            },
+            {
+                TensorSlotName::OUTPUT,
+                TensorRole::OUTPUT,
+            },
+        };
+      },
       [&](TransposeAttrs const &attrs) -> std::map<TensorSlotName, TensorRole> {
         return {
             {

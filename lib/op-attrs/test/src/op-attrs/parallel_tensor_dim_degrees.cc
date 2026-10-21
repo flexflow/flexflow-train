@@ -11,6 +11,53 @@ static parallel_tensor_dim_idx_t shard_dim_idx_from_raw(int idx) {
 }
 
 TEST_SUITE(FF_TEST_SUITE) {
+  TEST_CASE("parallel_tensor_dim_degrees_has_dim") {
+    ParallelTensorDimDegrees degrees = ParallelTensorDimDegrees{
+        SumDegree{3_p},
+        DiscardCopyDegree{1_p},
+        FFOrdered{
+            1_p,
+            2_p,
+            1_p,
+        },
+    };
+
+    SUBCASE("idx is sum dim") {
+      bool result = parallel_tensor_dim_degrees_has_dim(degrees, sum_dim_idx());
+
+      bool correct = true;
+
+      CHECK(result == correct);
+    }
+
+    SUBCASE("idx is discard-copy dim") {
+      bool result =
+          parallel_tensor_dim_degrees_has_dim(degrees, discard_copy_dim_idx());
+
+      bool correct = true;
+
+      CHECK(result == correct);
+    }
+
+    SUBCASE("idx is shard dim that is present") {
+      bool result = parallel_tensor_dim_degrees_has_dim(
+          degrees, shard_dim_idx(ff_dim_t{2_n}));
+
+      bool correct = true;
+
+      CHECK(result == correct);
+    }
+
+    SUBCASE("idx is shard dim that is not present") {
+      bool result = parallel_tensor_dim_degrees_has_dim(
+          degrees, shard_dim_idx(ff_dim_t{3_n}));
+
+      bool correct = false;
+
+      CHECK(result == correct);
+    }
+  }
+
   TEST_CASE("get_parallel_tensor_degree_map") {
     ParallelTensorDimDegrees degrees = ParallelTensorDimDegrees{
         SumDegree{3_p},

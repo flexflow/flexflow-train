@@ -6,8 +6,7 @@
 using namespace ::FlexFlow;
 
 TEST_SUITE(FF_TEST_SUITE) {
-  TEST_CASE(
-      "get_identity_mapping(OperatorTaskSpace, ParallelTensorDimDegrees)") {
+  TEST_CASE("get_identity_op_to_ptensor_mapping") {
     ParallelTensorDimDegrees dim_degrees = ParallelTensorDimDegrees{
         /*sum_degree=*/SumDegree{2_p},
         /*discard_copy_degree=*/DiscardCopyDegree{1_p},
@@ -25,7 +24,7 @@ TEST_SUITE(FF_TEST_SUITE) {
     }}};
 
     OperatorSpaceToParallelTensorSpaceMapping result =
-        get_identity_mapping(operator_task_space, dim_degrees);
+        get_identity_op_to_ptensor_mapping(operator_task_space, dim_degrees);
 
     auto make_op_coord = [](nonnegative_int x, nonnegative_int y) {
       return DimCoord<operator_task_space_dim_idx_t>{{
@@ -44,17 +43,21 @@ TEST_SUITE(FF_TEST_SUITE) {
 
     OperatorSpaceToParallelTensorSpaceMapping correct =
         OperatorSpaceToParallelTensorSpaceMapping{
-            DimDomainMapping<operator_task_space_dim_idx_t,
-                             parallel_tensor_dim_idx_t>{
-                /*coord_mapping=*/bidict<
+            DimDomainHemiuniqueMapping<operator_task_space_dim_idx_t,
+                                       parallel_tensor_dim_idx_t>{
+                /*coord_mapping=*/
+                HemiuniqueBinaryRelation<
                     DimCoord<operator_task_space_dim_idx_t>,
                     DimCoord<parallel_tensor_dim_idx_t>>{
-                    {make_op_coord(0_n, 0_n), make_pt_coord(0_n, 0_n)},
-                    {make_op_coord(1_n, 0_n), make_pt_coord(1_n, 0_n)},
-                    {make_op_coord(0_n, 1_n), make_pt_coord(0_n, 1_n)},
-                    {make_op_coord(1_n, 1_n), make_pt_coord(1_n, 1_n)},
-                    {make_op_coord(0_n, 2_n), make_pt_coord(0_n, 2_n)},
-                    {make_op_coord(1_n, 2_n), make_pt_coord(1_n, 2_n)},
+                    bidict<DimCoord<operator_task_space_dim_idx_t>,
+                           DimCoord<parallel_tensor_dim_idx_t>>{
+                        {make_op_coord(0_n, 0_n), make_pt_coord(0_n, 0_n)},
+                        {make_op_coord(1_n, 0_n), make_pt_coord(1_n, 0_n)},
+                        {make_op_coord(0_n, 1_n), make_pt_coord(0_n, 1_n)},
+                        {make_op_coord(1_n, 1_n), make_pt_coord(1_n, 1_n)},
+                        {make_op_coord(0_n, 2_n), make_pt_coord(0_n, 2_n)},
+                        {make_op_coord(1_n, 2_n), make_pt_coord(1_n, 2_n)},
+                    },
                 },
                 /*l_domain=*/
                 DimDomain<operator_task_space_dim_idx_t>{{
@@ -94,7 +97,7 @@ TEST_SUITE(FF_TEST_SUITE) {
       };
 
       OperatorSpaceToParallelTensorSpaceMapping mapping =
-          get_identity_mapping(op_task_space, dim_degrees);
+          get_identity_op_to_ptensor_mapping(op_task_space, dim_degrees);
 
       TaskSpaceCoordinate task_space_coordinate = TaskSpaceCoordinate{
           OrthotopeCoord{

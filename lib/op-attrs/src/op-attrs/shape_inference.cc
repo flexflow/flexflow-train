@@ -24,6 +24,7 @@
 #include "op-attrs/ops/repartition.h"
 #include "op-attrs/ops/replicate.h"
 #include "op-attrs/ops/reshape.h"
+#include "op-attrs/ops/reverse.h"
 #include "op-attrs/ops/softmax.h"
 #include "op-attrs/ops/split.h"
 #include "op-attrs/ops/transpose.h"
@@ -329,6 +330,17 @@ std::map<TensorSlotName, TensorShape> infer_output_shapes(
             {
                 TensorSlotName::OUTPUT,
                 reshape_get_output_shape(attrs, input),
+            },
+        };
+      },
+      [&](ReverseAttrs const &attrs) -> std::map<TensorSlotName, TensorShape> {
+        TensorShape input =
+            require_only_key(incoming_shapes, TensorSlotName::INPUT);
+
+        return {
+            {
+                TensorSlotName::OUTPUT,
+                reverse_get_output_shape(attrs, input),
             },
         };
       },

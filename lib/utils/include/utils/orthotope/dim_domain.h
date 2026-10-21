@@ -4,6 +4,7 @@
 #include "utils/containers/binary_merge_disjoint_maps.h"
 #include "utils/containers/filter.h"
 #include "utils/containers/generate_map.h"
+#include "utils/containers/is_subseteq_of.h"
 #include "utils/containers/keys.h"
 #include "utils/containers/map_from_keys_and_values.h"
 #include "utils/containers/product.h"

@@ -34,6 +34,16 @@
 
 namespace FlexFlow {
 
+bool parallel_tensor_dim_degrees_has_dim(
+    ParallelTensorDimDegrees const &dim_degrees,
+    parallel_tensor_dim_idx_t idx) {
+  if (idx == sum_dim_idx() || idx == discard_copy_dim_idx()) {
+    return true;
+  } else {
+    return dim_degrees.shard_degrees.idx_is_valid(idx.require_shard_dim());
+  }
+}
+
 positive_int get_total_degree_of_ptensor_dim_degrees(
     ParallelTensorDimDegrees const &degrees) {
   return degrees.sum_degree.value * degrees.discard_copy_degree.value *

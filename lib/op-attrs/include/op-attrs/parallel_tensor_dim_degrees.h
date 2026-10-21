@@ -14,6 +14,9 @@
 
 namespace FlexFlow {
 
+bool parallel_tensor_dim_degrees_has_dim(ParallelTensorDimDegrees const &,
+                                         parallel_tensor_dim_idx_t);
+
 positive_int
     get_total_degree_of_ptensor_dim_degrees(ParallelTensorDimDegrees const &);
 
