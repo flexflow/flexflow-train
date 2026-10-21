@@ -224,4 +224,58 @@ TEST_SUITE(FF_TEST_SUITE) {
 
     CHECK(result == correct);
   }
+
+  TEST_CASE("lift_domain_to_dim_set") {
+    DimDomain<int> domain = DimDomain<int>{{
+        {3, 5_p},
+        {7, 2_p},
+        {1, 3_p},
+    }};
+
+    SUBCASE("dim set is a subset of domain dims") {
+      std::set<int> dim_set = {1, 7};
+
+      CHECK_THROWS(lift_domain_to_dim_set(domain, dim_set));
+    }
+
+    SUBCASE("dim set overlaps with domain dims") {
+      std::set<int> dim_set = {1, 2, 7};
+
+      CHECK_THROWS(lift_domain_to_dim_set(domain, dim_set));
+    }
+
+    SUBCASE("dim set is the same as domain dims") {
+      std::set<int> dim_set = {1, 3, 7};
+
+      DimDomain<int> result = lift_domain_to_dim_set(domain, dim_set);
+      DimDomain<int> correct = domain;
+
+      CHECK(result == correct);
+    }
+
+    SUBCASE("dim set is a superset of domain dims") {
+      std::set<int> dim_set = {1, 2, 3, 7, 9};
+
+      DimDomain<int> result = lift_domain_to_dim_set(domain, dim_set);
+      DimDomain<int> correct = DimDomain<int>{{
+          {1, 3_p},
+          {2, 1_p},
+          {3, 5_p},
+          {7, 2_p},
+          {9, 1_p},
+      }};
+
+      CHECK(result == correct);
+    }
+
+    SUBCASE("domain and dim set are both empty") {
+      DimDomain<int> empty_domain = DimDomain<int>{{}};
+      std::set<int> dim_set = {};
+
+      DimDomain<int> result = lift_domain_to_dim_set(empty_domain, dim_set);
+      DimDomain<int> correct = DimDomain<int>{{}};
+
+      CHECK(result == correct);
+    }
+  }
 }
