@@ -6,9 +6,7 @@
 
 namespace FlexFlow {
 
-num_tensor_dims_t::num_tensor_dims_t(nonnegative_int value_) : value(value_) {
-  ASSERT(this->value <= MAX_TENSOR_DIM);
-}
+num_tensor_dims_t::num_tensor_dims_t(nonnegative_int value_) : value(value_) {}
 
 bool num_tensor_dims_t::operator<(num_tensor_dims_t other) const {
   return this->value < other.value;
@@ -137,10 +135,6 @@ nonnegative_int
 
 int num_tensor_dims_t::int_from_num_tensor_dims() const {
   return this->value.unwrap_nonnegative();
-}
-
-void num_tensor_dims_t::check_invariant() const {
-  ASSERT(this->value <= MAX_TENSOR_DIM);
 }
 
 nonnegative_int format_as(num_tensor_dims_t num_tensor_dims) {
