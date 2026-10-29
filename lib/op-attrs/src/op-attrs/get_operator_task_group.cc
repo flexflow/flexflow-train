@@ -6,6 +6,7 @@
 #include "op-attrs/ops/cast.h"
 #include "op-attrs/ops/combine.h"
 #include "op-attrs/ops/concat.h"
+#include "op-attrs/ops/conv_2d.h"
 #include "op-attrs/ops/element_binary.h"
 #include "op-attrs/ops/element_unary.h"
 #include "op-attrs/ops/embedding.h"
@@ -169,6 +170,12 @@ StandardOperatorTaskGroup get_standard_operator_task_group(
                 get_variadic_inputs_slot_name_sequence());
 
         return concat_get_task_group(attrs, inputs_dim_degrees);
+      },
+      [&](Conv2DAttrs const &attrs) -> StandardOperatorTaskGroup {
+        ParallelTensorDimDegrees input_dim_degrees =
+            require_only_key(input_dim_degree_binding, TensorSlotName::INPUT);
+
+        return conv2d_get_task_group(attrs, input_dim_degrees);
       },
       [&](ElementBinaryAttrs const &attrs) -> StandardOperatorTaskGroup {
         auto [lhs_input_dim_degrees, rhs_input_dim_degrees] =

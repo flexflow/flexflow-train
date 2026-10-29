@@ -229,12 +229,60 @@ TEST_SUITE(FF_TEST_SUITE) {
     };
     CHECK(conv_attrs == correct_attrs);
 
-    ParallelTensorShape correct_output_shape =
-        conv2d_get_output_parallel_shape(correct_attrs, par_input_shape);
-    ParallelTensorShape correct_kernel_shape =
-        conv2d_get_kernel_parallel_shape(correct_attrs, par_input_shape);
-    ParallelTensorShape correct_bias_shape =
-        conv2d_get_bias_parallel_shape(correct_attrs, par_input_shape);
+    auto pdim = [&](int size, int degree) -> ShardParallelDim {
+      return ShardParallelDim{
+          /*size=*/positive_int{size},
+          /*degree=*/positive_int{degree},
+      };
+    };
+
+    ParallelTensorShape correct_output_shape = ParallelTensorShape{
+        /*dims=*/ParallelTensorDims{
+            /*shard_dims=*/FFOrdered<ShardParallelDim>{
+                pdim(2, 2),
+                pdim(6, 1),
+                pdim(3, 1),
+                pdim(4, 1),
+            },
+            /*replica_dims=*/
+            ReplicaParallelDimSet{
+                /*sum_degree=*/SumDegree{1_p},
+                /*discard_copy_degree=*/DiscardCopyDegree{1_p},
+            },
+        },
+        DataType::FLOAT,
+    };
+
+    ParallelTensorShape correct_kernel_shape = ParallelTensorShape{
+        /*dims=*/ParallelTensorDims{
+            /*shard_dims=*/FFOrdered<ShardParallelDim>{
+                pdim(6, 1),
+                pdim(3, 1),
+                pdim(5, 1),
+                pdim(4, 1),
+            },
+            /*replica_dims=*/
+            ReplicaParallelDimSet{
+                /*sum_degree=*/SumDegree{1_p},
+                /*discard_copy_degree=*/DiscardCopyDegree{2_p},
+            },
+        },
+        DataType::FLOAT,
+    };
+
+    ParallelTensorShape correct_bias_shape = ParallelTensorShape{
+        /*dims=*/ParallelTensorDims{
+            /*shard_dims=*/FFOrdered<ShardParallelDim>{
+                pdim(6, 1),
+            },
+            /*replica_dims=*/
+            ReplicaParallelDimSet{
+                /*sum_degree=*/SumDegree{1_p},
+                /*discard_copy_degree=*/DiscardCopyDegree{2_p},
+            },
+        },
+        DataType::FLOAT,
+    };
 
     std::map<TensorSlotName, parallel_tensor_guid_t> conv_incoming =
         get_incoming_tensors(b.pcg, conv_guid);

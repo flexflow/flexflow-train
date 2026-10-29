@@ -1,9 +1,16 @@
 #include "op-attrs/ops/conv_2d.h"
 #include "op-attrs/initializers/kaiming_initializer_mode.h"
 #include "op-attrs/parallel_tensor_dim_degrees.h"
+#include "op-attrs/parallel_tensor_dim_idx_t.h"
+#include "op-attrs/parallel_tensor_space_coordinate.h"
+#include "op-attrs/standard_operator_task_group.h"
+#include "op-attrs/task_space_coordinate.h"
 #include "op-attrs/tensor_dims.h"
+#include "utils/containers/require_same.h"
 #include "utils/fmt/optional.h"
 #include "utils/integer_conversions.h"
+#include "utils/orthotope/bounded_component.h"
+#include "utils/orthotope/orthotope_bounded_coord.h"
 #include <libassert/assert.hpp>
 
 namespace FlexFlow {
@@ -17,6 +24,20 @@ std::map<TensorSlotName, IncomingTensorRole>
 
   if (attrs.use_bias) {
     result[TensorSlotName::BIAS] = IncomingTensorRole::WEIGHT;
+  }
+
+  return result;
+}
+
+std::set<TensorSlotName> conv2d_get_slots(Conv2DAttrs const &attrs) {
+  std::set<TensorSlotName> result = {
+      TensorSlotName::INPUT,
+      TensorSlotName::FILTER,
+      TensorSlotName::OUTPUT,
+  };
+
+  if (attrs.use_bias) {
+    result.insert(TensorSlotName::BIAS);
   }
 
   return result;
@@ -42,9 +63,14 @@ TensorShape conv2d_get_kernel_shape(Conv2DAttrs const &attrs,
   };
 }
 
-TensorShape conv2d_get_bias_shape(Conv2DAttrs const &attrs,
-                                  TensorShape const &raw_input_shape) {
+std::optional<TensorShape>
+    conv2d_get_bias_shape(Conv2DAttrs const &attrs,
+                          TensorShape const &raw_input_shape) {
   ASSERT(get_num_dims(raw_input_shape.dims) == 4);
+
+  if (!attrs.use_bias) {
+    return std::nullopt;
+  }
 
   positive_int input_n = dim_at_idx(raw_input_shape.dims, ff_dim_t{0_n});
   positive_int input_c = dim_at_idx(raw_input_shape.dims, ff_dim_t{1_n});
@@ -118,7 +144,7 @@ std::map<TensorSlotName, TensorShape>
   if (attrs.use_bias) {
     weight_shapes.insert({
         TensorSlotName::BIAS,
-        conv2d_get_bias_shape(attrs, input_shape),
+        assert_unwrap(conv2d_get_bias_shape(attrs, input_shape)),
     });
   }
 
@@ -312,55 +338,136 @@ std::map<TensorSlotName, ParallelTensorDimDegrees>
   return weight_dim_degrees;
 }
 
-ParallelTensorShape
-    conv2d_get_kernel_parallel_shape(Conv2DAttrs const &attrs,
-                                     ParallelTensorShape const &input) {
-  TensorShape unpar = conv2d_get_kernel_shape(attrs, get_reduced_shape(input));
-  ParallelTensorDimDegrees degrees = conv2d_get_kernel_parallel_dim_degrees(
-      attrs, get_parallel_degrees(input));
+StandardOperatorTaskGroup
+    conv2d_get_task_group(Conv2DAttrs const &attrs,
+                          ParallelTensorDimDegrees const &input_degrees) {
+  ParallelTensorDimDegrees output_degrees =
+      conv2d_get_output_parallel_dim_degrees(attrs, input_degrees);
 
-  return lift_shape_to_parallel_with_degrees(unpar, degrees);
-}
+  StandardOperatorTaskGroup task_group = StandardOperatorTaskGroup{
+      transform(
+          get_parallel_tensor_space_coordinates(input_degrees),
+          [&](ParallelTensorSpaceCoordinate const &input_coord)
+              -> GenericOperatorTaskShardBinding {
+            num_ptensor_shard_dims_t input_num_shard_dims =
+                get_ptensor_dim_degrees_num_shard_dims(input_degrees);
 
-ParallelTensorShape
-    conv2d_get_bias_parallel_shape(Conv2DAttrs const &attrs,
-                                   ParallelTensorShape const &input) {
-  TensorShape unpar = conv2d_get_bias_shape(attrs, get_reduced_shape(input));
-  ParallelTensorDimDegrees degrees =
-      conv2d_get_bias_parallel_dim_degrees(attrs, get_parallel_degrees(input));
+            parallel_tensor_dim_idx_t input_sum_dim = sum_dim_idx();
+            parallel_tensor_dim_idx_t input_discard_copy_dim =
+                discard_copy_dim_idx();
 
-  return lift_shape_to_parallel_with_degrees(unpar, degrees);
-}
+            parallel_tensor_dim_idx_t input_batch_dim =
+                shard_dim_idx(ff_dim_t{0_n});
 
-ParallelTensorShape
-    conv2d_get_output_parallel_shape(Conv2DAttrs const &attrs,
-                                     ParallelTensorShape const &input) {
+            parallel_tensor_dim_idx_t input_channel_dim =
+                shard_dim_idx(ff_dim_t{1_n});
 
-  TensorShape unpar = conv2d_get_output_shape(attrs, get_reduced_shape(input));
-  ParallelTensorDimDegrees degrees = conv2d_get_output_parallel_dim_degrees(
-      attrs, get_parallel_degrees(input));
+            parallel_tensor_dim_idx_t input_height_dim =
+                shard_dim_idx(ff_dim_t{2_n});
 
-  return lift_shape_to_parallel_with_degrees(unpar, degrees);
-}
+            parallel_tensor_dim_idx_t input_width_dim =
+                shard_dim_idx(ff_dim_t{3_n});
 
-std::map<TensorSlotName, ParallelTensorShape>
-    conv2d_get_weight_parallel_shapes(Conv2DAttrs const &attrs,
-                                      ParallelTensorShape const &input_shape) {
-  std::map<TensorSlotName, ParallelTensorShape> weight_shapes = {
-      {
-          TensorSlotName::FILTER,
-          conv2d_get_kernel_parallel_shape(attrs, input_shape),
-      },
+            BoundedComponent data_parallelism_component =
+                bounded_component_for_ptensor_dim(
+                    input_degrees, input_coord, input_batch_dim);
+
+            {
+              BoundedComponent output_channel_parallelism_component =
+                  bounded_component_for_ptensor_dim(
+                      input_degrees, input_coord, input_discard_copy_dim);
+              ASSERT(output_channel_parallelism_component ==
+                     trivial_bounded_component());
+            }
+
+            {
+              BoundedComponent preexisting_sum_parallelism_component =
+                  bounded_component_for_ptensor_dim(
+                      input_degrees, input_coord, input_sum_dim);
+              ASSERT(preexisting_sum_parallelism_component ==
+                     trivial_bounded_component());
+            }
+
+            {
+              BoundedComponent input_channel_parallelism_component =
+                  bounded_component_for_ptensor_dim(
+                      input_degrees, input_coord, input_channel_dim);
+              ASSERT(input_channel_parallelism_component ==
+                     trivial_bounded_component());
+            }
+
+            {
+              BoundedComponent input_height_parallelism_component =
+                  require_same(
+                      bounded_component_for_ptensor_dim(
+                          input_degrees, input_coord, input_height_dim),
+                      trivial_bounded_component());
+              ASSERT(input_height_parallelism_component ==
+                     trivial_bounded_component());
+            }
+
+            {
+              BoundedComponent input_width_parallelism_component =
+                  require_same(bounded_component_for_ptensor_dim(
+                                   input_degrees, input_coord, input_width_dim),
+                               trivial_bounded_component());
+              ASSERT(input_width_parallelism_component ==
+                     trivial_bounded_component());
+            }
+
+            ParallelTensorSpaceCoordinate output_coord =
+                parallel_tensor_space_coordinate_from_bounded_orthotope_components(
+                    /*sum_degree=*/trivial_bounded_component(),
+                    /*discard_copy_degree=*/trivial_bounded_component(),
+                    /*shard_coords=*/
+                    make_4d_orthotope_bounded_coord(
+                        data_parallelism_component,
+                        trivial_bounded_component(),
+                        trivial_bounded_component(),
+                        trivial_bounded_component()));
+
+            return GenericOperatorTaskShardBinding{
+                /*tensor_coords=*/std::map<TensorSlotName,
+                                           ParallelTensorSpaceCoordinate>{
+                    {
+                        TensorSlotName::INPUT,
+                        input_coord,
+                    },
+                    {
+                        TensorSlotName::FILTER,
+                        parallel_tensor_space_coordinate_from_bounded_orthotope_components(
+                            /*sum_coord=*/trivial_bounded_component(),
+                            /*discard_copy_coord=*/data_parallelism_component,
+                            /*shard_coords=*/
+                            make_4d_orthotope_bounded_coord(
+                                trivial_bounded_component(),
+                                trivial_bounded_component(),
+                                trivial_bounded_component(),
+                                trivial_bounded_component())),
+                    },
+                    {
+                        TensorSlotName::BIAS,
+                        parallel_tensor_space_coordinate_from_bounded_orthotope_components(
+                            /*sum_coord=*/trivial_bounded_component(),
+                            /*discard_copy_coord=*/data_parallelism_component,
+                            /*shard_coords=*/
+                            lift_bounded_component(
+                                trivial_bounded_component())),
+                    },
+                    {
+                        TensorSlotName::OUTPUT,
+                        output_coord,
+                    },
+                },
+                /*task_coord=*/
+                task_coord_matching_parallel_tensor_space_coordinate(
+                    output_coord, output_degrees),
+            };
+          }),
   };
 
-  if (attrs.use_bias) {
-    weight_shapes.insert({
-        TensorSlotName::BIAS,
-        conv2d_get_bias_parallel_shape(attrs, input_shape),
-    });
-  }
-
-  return weight_shapes;
+  return restrict_standard_operator_task_group_to_slots(
+      task_group, conv2d_get_slots(attrs));
 }
 
 /**
