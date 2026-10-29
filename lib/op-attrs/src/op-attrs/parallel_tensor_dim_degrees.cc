@@ -1,6 +1,8 @@
 #include "op-attrs/parallel_tensor_dim_degrees.h"
+#include "op-attrs/ff_ordered/ff_ordered_concat.h"
 #include "op-attrs/ff_ordered/ff_ordered_from_map.h"
 #include "op-attrs/ff_ordered/ff_ordered_get_idxs.h"
+#include "op-attrs/ff_ordered/ff_ordered_remove_suffix.h"
 #include "op-attrs/ff_ordered/ff_ordered_restrict_dims_strict.h"
 #include "op-attrs/ff_ordered/map_from_ff_ordered.h"
 #include "op-attrs/num_tensor_dims_t.h"
@@ -266,6 +268,27 @@ ParallelTensorDimDegrees
       /*discard_copy_degree=*/
       DiscardCopyDegree{discard_copy_component.get_bound()},
       /*shard_degrees=*/ff_ordered_of(shard_components.get_bounds().dims),
+  };
+}
+
+ParallelTensorDimDegrees parallel_tensor_dim_degrees_remove_trailing_dims(
+    ParallelTensorDimDegrees const &input,
+    FFOrdered<positive_int> const &trailing_dims) {
+  return ParallelTensorDimDegrees{
+      /*sum_degree=*/input.sum_degree,
+      /*discard_copy_degree=*/input.discard_copy_degree,
+      /*shard_degrees=*/
+      ff_ordered_remove_suffix(input.shard_degrees, trailing_dims),
+  };
+}
+
+ParallelTensorDimDegrees parallel_tensor_dim_degrees_append_trailing_dims(
+    ParallelTensorDimDegrees const &input,
+    FFOrdered<positive_int> const &trailing_dims) {
+  return ParallelTensorDimDegrees{
+      /*sum_degree=*/input.sum_degree,
+      /*discard_copy_degree=*/input.discard_copy_degree,
+      /*shard_degrees=*/ff_ordered_concat(input.shard_degrees, trailing_dims),
   };
 }
 

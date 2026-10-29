@@ -77,6 +77,14 @@ ParallelTensorDimDegrees
         BoundedComponent const &discard_copy_component,
         OrthotopeBoundedCoord const &shard_components);
 
+ParallelTensorDimDegrees parallel_tensor_dim_degrees_remove_trailing_dims(
+    ParallelTensorDimDegrees const &,
+    FFOrdered<positive_int> const &trailing_dims);
+
+ParallelTensorDimDegrees parallel_tensor_dim_degrees_append_trailing_dims(
+    ParallelTensorDimDegrees const &,
+    FFOrdered<positive_int> const &trailing_dims);
+
 } // namespace FlexFlow
 
 #endif
