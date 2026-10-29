@@ -78,6 +78,10 @@ std::optional<TensorDims> tensor_dims_tail(TensorDims const &);
 std::optional<TensorDims> tensor_dims_initial(TensorDims const &);
 std::optional<positive_int> tensor_dims_last(TensorDims const &);
 
+TensorDims tensor_dims_transform_with_idx(
+    TensorDims const &,
+    std::function<positive_int(ff_dim_t, positive_int)> const &);
+
 } // namespace FlexFlow
 
 #endif
