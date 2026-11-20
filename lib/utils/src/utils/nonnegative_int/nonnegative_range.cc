@@ -13,6 +13,10 @@ std::vector<nonnegative_int> nonnegative_range(positive_int end) {
   return nonnegative_range(end.nonnegative_int_from_positive_int());
 }
 
+std::vector<nonnegative_int> nonnegative_range(int_ge_two end) {
+  return nonnegative_range(end.nonnegative_int_from_int_ge_two());
+}
+
 std::vector<nonnegative_int>
     nonnegative_range(nonnegative_int start, nonnegative_int end, int step) {
   return transform(

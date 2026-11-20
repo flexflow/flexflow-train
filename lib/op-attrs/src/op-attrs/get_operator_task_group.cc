@@ -84,7 +84,9 @@ ExpansiveParallelismOperatorTaskGroup
         ParallelTensorDimDegrees const &input_dim_degrees) {
   return attrs.visit<ExpansiveParallelismOperatorTaskGroup>(overload{
       [&](RepartitionAttrs const &repartition_attrs)
-          -> ExpansiveParallelismOperatorTaskGroup { NOT_IMPLEMENTED(); },
+          -> ExpansiveParallelismOperatorTaskGroup {
+        return repartition_get_task_group(repartition_attrs, input_dim_degrees);
+      },
       [&](ReplicateAttrs const &replicate_attrs)
           -> ExpansiveParallelismOperatorTaskGroup { NOT_IMPLEMENTED(); },
   });
