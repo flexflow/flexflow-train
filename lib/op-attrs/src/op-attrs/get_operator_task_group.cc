@@ -98,7 +98,9 @@ ContractiveParallelismOperatorTaskGroup
         ParallelTensorDimDegrees const &input_dim_degrees) {
   return attrs.visit<ContractiveParallelismOperatorTaskGroup>(overload{
       [&](CombineAttrs const &combine_attrs)
-          -> ContractiveParallelismOperatorTaskGroup { NOT_IMPLEMENTED(); },
+          -> ContractiveParallelismOperatorTaskGroup {
+        return combine_get_task_group(combine_attrs, input_dim_degrees);
+      },
       [&](ReductionAttrs const &reduction_attrs)
           -> ContractiveParallelismOperatorTaskGroup { NOT_IMPLEMENTED(); },
   });
