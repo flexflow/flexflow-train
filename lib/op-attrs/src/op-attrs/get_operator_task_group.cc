@@ -27,7 +27,6 @@
 #include "utils/containers/require_only_key.h"
 #include "utils/containers/require_two_keys.h"
 #include "utils/containers/slice.h"
-#include "utils/not_implemented.h"
 #include "utils/optional.h"
 #include "utils/overload.h"
 
@@ -104,7 +103,9 @@ ContractiveParallelismOperatorTaskGroup
         return combine_get_task_group(combine_attrs, input_dim_degrees);
       },
       [&](ReductionAttrs const &reduction_attrs)
-          -> ContractiveParallelismOperatorTaskGroup { NOT_IMPLEMENTED(); },
+          -> ContractiveParallelismOperatorTaskGroup {
+        return reduction_get_task_group(reduction_attrs, input_dim_degrees);
+      },
   });
 }
 
