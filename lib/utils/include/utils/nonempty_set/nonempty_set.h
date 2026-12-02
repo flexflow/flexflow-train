@@ -69,6 +69,10 @@ public:
     return this->raw.size();
   };
 
+  bool empty() const {
+    return false;
+  };
+
   positive_int num_elements() const {
     return positive_int{this->raw.size()};
   };
