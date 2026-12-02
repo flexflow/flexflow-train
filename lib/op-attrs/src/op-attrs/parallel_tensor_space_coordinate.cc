@@ -1,12 +1,15 @@
 #include "op-attrs/parallel_tensor_space_coordinate.h"
 #include "op-attrs/ff_ordered/ff_ordered_from_map.h"
 #include "op-attrs/ff_ordered/ff_ordered_restrict_dims.h"
+#include "op-attrs/ff_ordered/ff_ordered_transform.h"
 #include "op-attrs/ff_ordered/ff_ordered_without_dims.h"
 #include "op-attrs/parallel_tensor_dim_degrees.h"
 #include "op-attrs/parallel_tensor_dim_idx_t.h"
 #include "utils/containers/contains_key.h"
 #include "utils/containers/filtermap_keys.h"
 #include "utils/containers/generate_map.h"
+#include "utils/containers/transform_ref.h"
+#include "utils/containers/zip_values_strict_with.h"
 #include "utils/nonnegative_int/num_elements.h"
 #include "utils/orthotope/dim_coord.h"
 #include "utils/orthotope/dim_domain.dtg.h"
@@ -217,6 +220,307 @@ ParallelTensorSpaceCoordinate parallel_tensor_space_coordinate_without_dims(
       /*shard_components=*/
       ff_ordered_without_dims(coord.shard_components, dim_set),
   };
+}
+
+template <typename T>
+static ParallelTensorSpaceCoordinate
+    add_coord_to_delta(ParallelTensorSpaceCoordinate const &lhs,
+                       ParallelTensorSpaceDelta<T> const &rhs) {
+  return parallel_tensor_space_coord_from_map(zip_values_strict_with(
+      map_from_parallel_tensor_space_coord(lhs),
+      rhs.as_map(),
+      [](nonnegative_int lhs_component, T rhs_component) -> nonnegative_int {
+        return nonnegative_int{lhs_component + rhs_component};
+      }));
+}
+
+ParallelTensorSpaceCoordinate
+    operator+(ParallelTensorSpaceCoordinate const &lhs,
+              ParallelTensorSpaceDelta<int> const &rhs) {
+  return add_coord_to_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator+(ParallelTensorSpaceCoordinate const &lhs,
+              ParallelTensorSpaceDelta<nonnegative_int> const &rhs) {
+  return add_coord_to_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator+(ParallelTensorSpaceCoordinate const &lhs,
+              ParallelTensorSpaceDelta<positive_int> const &rhs) {
+  return add_coord_to_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator+(ParallelTensorSpaceCoordinate const &lhs,
+              ParallelTensorSpaceDelta<int_ge_two> const &rhs) {
+  return add_coord_to_delta(lhs, rhs);
+}
+
+template <typename T>
+ParallelTensorSpaceCoordinate
+    add_delta_to_coord(ParallelTensorSpaceDelta<T> const &lhs,
+                       ParallelTensorSpaceCoordinate const &rhs) {
+  return parallel_tensor_space_coord_from_map(zip_values_strict_with(
+      lhs.as_map(),
+      map_from_parallel_tensor_space_coord(rhs),
+      [](T lhs_component, nonnegative_int rhs_component) -> nonnegative_int {
+        return nonnegative_int{lhs_component + rhs_component};
+      }));
+}
+
+ParallelTensorSpaceCoordinate
+    operator+(ParallelTensorSpaceDelta<int> const &lhs,
+              ParallelTensorSpaceCoordinate const &rhs) {
+  return add_delta_to_coord(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator+(ParallelTensorSpaceDelta<nonnegative_int> const &lhs,
+              ParallelTensorSpaceCoordinate const &rhs) {
+  return add_delta_to_coord(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator+(ParallelTensorSpaceDelta<positive_int> const &lhs,
+              ParallelTensorSpaceCoordinate const &rhs) {
+  return add_delta_to_coord(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator+(ParallelTensorSpaceDelta<int_ge_two> const &lhs,
+              ParallelTensorSpaceCoordinate const &rhs) {
+  return add_delta_to_coord(lhs, rhs);
+}
+
+template <typename T>
+static ParallelTensorSpaceCoordinate &
+    coordinate_plus_equals_delta(ParallelTensorSpaceCoordinate &lhs,
+                                 ParallelTensorSpaceDelta<T> const &rhs) {
+  std::set<parallel_tensor_dim_idx_t> dim_idxs = require_same(
+      get_dim_idxs_in_ptensor_space_coord(lhs), rhs.get_dim_idx_set());
+
+  for (parallel_tensor_dim_idx_t dim_idx : dim_idxs) {
+    T rhs_component = rhs.at(dim_idx);
+
+    transform_ref(ptensor_coord_component_for_ptensor_dim_idx(lhs, dim_idx),
+                  [&](nonnegative_int lhs_component) -> nonnegative_int {
+                    return nonnegative_int{lhs_component + rhs_component};
+                  });
+  }
+
+  return lhs;
+}
+
+ParallelTensorSpaceCoordinate &
+    operator+=(ParallelTensorSpaceCoordinate &lhs,
+               ParallelTensorSpaceDelta<int> const &rhs) {
+  return coordinate_plus_equals_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate &
+    operator+=(ParallelTensorSpaceCoordinate &lhs,
+               ParallelTensorSpaceDelta<nonnegative_int> const &rhs) {
+  return coordinate_plus_equals_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate &
+    operator+=(ParallelTensorSpaceCoordinate &lhs,
+               ParallelTensorSpaceDelta<positive_int> const &rhs) {
+  return coordinate_plus_equals_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate &
+    operator+=(ParallelTensorSpaceCoordinate &lhs,
+               ParallelTensorSpaceDelta<int_ge_two> const &rhs) {
+  return coordinate_plus_equals_delta(lhs, rhs);
+}
+
+template <typename T>
+static ParallelTensorSpaceCoordinate
+    coord_minus_delta(ParallelTensorSpaceCoordinate const &lhs,
+                      ParallelTensorSpaceDelta<T> const &rhs) {
+  return parallel_tensor_space_coord_from_map(zip_values_strict_with(
+      map_from_parallel_tensor_space_coord(lhs),
+      rhs.as_map(),
+      [](nonnegative_int lhs_component, T rhs_component) -> nonnegative_int {
+        return nonnegative_int{lhs_component - rhs_component};
+      }));
+}
+
+ParallelTensorSpaceCoordinate
+    operator-(ParallelTensorSpaceCoordinate const &lhs,
+              ParallelTensorSpaceDelta<int> const &rhs) {
+  return coord_minus_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator-(ParallelTensorSpaceCoordinate const &lhs,
+              ParallelTensorSpaceDelta<nonnegative_int> const &rhs) {
+  return coord_minus_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator-(ParallelTensorSpaceCoordinate const &lhs,
+              ParallelTensorSpaceDelta<positive_int> const &rhs) {
+  return coord_minus_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator-(ParallelTensorSpaceCoordinate const &lhs,
+              ParallelTensorSpaceDelta<int_ge_two> const &rhs) {
+  return coord_minus_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceDelta<int>
+    operator-(ParallelTensorSpaceCoordinate const &lhs,
+              ParallelTensorSpaceCoordinate const &rhs) {
+  return ParallelTensorSpaceDelta<int>::from_map(zip_values_strict_with(
+      map_from_parallel_tensor_space_coord(lhs),
+      map_from_parallel_tensor_space_coord(rhs),
+      [](nonnegative_int lhs_component, nonnegative_int rhs_component) -> int {
+        return lhs_component - rhs_component;
+      }));
+}
+
+template <typename T>
+static ParallelTensorSpaceCoordinate &
+    coord_minuseq_delta(ParallelTensorSpaceCoordinate &lhs,
+                        ParallelTensorSpaceDelta<T> const &rhs) {
+  std::set<parallel_tensor_dim_idx_t> dim_idxs = require_same(
+      get_dim_idxs_in_ptensor_space_coord(lhs), rhs.get_dim_idx_set());
+
+  for (parallel_tensor_dim_idx_t dim_idx : dim_idxs) {
+    T rhs_component = rhs.at(dim_idx);
+
+    transform_ref(ptensor_coord_component_for_ptensor_dim_idx(lhs, dim_idx),
+                  [&](nonnegative_int lhs_component) -> nonnegative_int {
+                    return nonnegative_int{lhs_component - rhs_component};
+                  });
+  }
+
+  return lhs;
+}
+
+ParallelTensorSpaceCoordinate &
+    operator-=(ParallelTensorSpaceCoordinate &lhs,
+               ParallelTensorSpaceDelta<int> const &rhs) {
+  return coord_minuseq_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate &
+    operator-=(ParallelTensorSpaceCoordinate &lhs,
+               ParallelTensorSpaceDelta<nonnegative_int> const &rhs) {
+  return coord_minuseq_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate &
+    operator-=(ParallelTensorSpaceCoordinate &lhs,
+               ParallelTensorSpaceDelta<positive_int> const &rhs) {
+  return coord_minuseq_delta(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate &
+    operator-=(ParallelTensorSpaceCoordinate &lhs,
+               ParallelTensorSpaceDelta<int_ge_two> const &rhs) {
+  return coord_minuseq_delta(lhs, rhs);
+}
+
+template <typename R>
+static ParallelTensorSpaceCoordinate
+    generic_multiply_on_right(ParallelTensorSpaceCoordinate const &lhs, R rhs) {
+  static_assert(std::is_same_v<decltype(std::declval<nonnegative_int>() * rhs),
+                               nonnegative_int>);
+
+  auto multiply = [&](nonnegative_int input) -> nonnegative_int {
+    return input * rhs;
+  };
+
+  return ParallelTensorSpaceCoordinate{
+      /*sum_component=*/multiply(lhs.sum_component),
+      /*discard_copy_component=*/multiply(lhs.sum_component),
+      /*shard_components=*/ff_ordered_transform(lhs.shard_components, multiply),
+  };
+}
+
+ParallelTensorSpaceCoordinate
+    operator*(ParallelTensorSpaceCoordinate const &lhs, nonnegative_int rhs) {
+  return generic_multiply_on_right<nonnegative_int>(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator*(ParallelTensorSpaceCoordinate const &lhs, positive_int rhs) {
+  return generic_multiply_on_right<positive_int>(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator*(ParallelTensorSpaceCoordinate const &lhs, int_ge_two rhs) {
+  return generic_multiply_on_right<int_ge_two>(lhs, rhs);
+}
+
+template <typename L>
+static ParallelTensorSpaceCoordinate
+    generic_multiply_on_left(L lhs, ParallelTensorSpaceCoordinate const &rhs) {
+  static_assert(std::is_same_v<decltype(lhs * std::declval<nonnegative_int>()),
+                               nonnegative_int>);
+
+  auto multiply = [&](nonnegative_int input) -> nonnegative_int {
+    return lhs * input;
+  };
+
+  return ParallelTensorSpaceCoordinate{
+      /*sum_component=*/multiply(rhs.sum_component),
+      /*discard_copy_component=*/multiply(rhs.sum_component),
+      /*shard_components=*/ff_ordered_transform(rhs.shard_components, multiply),
+  };
+}
+
+ParallelTensorSpaceCoordinate
+    operator*(nonnegative_int lhs, ParallelTensorSpaceCoordinate const &rhs) {
+  return generic_multiply_on_left<nonnegative_int>(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator*(positive_int lhs, ParallelTensorSpaceCoordinate const &rhs) {
+  return generic_multiply_on_left<positive_int>(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate
+    operator*(int_ge_two lhs, ParallelTensorSpaceCoordinate const &rhs) {
+  return generic_multiply_on_left<int_ge_two>(lhs, rhs);
+}
+
+template <typename R>
+static ParallelTensorSpaceCoordinate &
+    generic_inplace_multiply(ParallelTensorSpaceCoordinate &lhs, R rhs) {
+  static_assert(std::is_same_v<decltype(std::declval<nonnegative_int>() * rhs),
+                               nonnegative_int>);
+
+  auto multiply = [&](nonnegative_int &input) -> void { input *= rhs; };
+
+  multiply(lhs.sum_component);
+  multiply(lhs.discard_copy_component);
+  for (ff_dim_t dim_idx : ff_ordered_get_idxs(lhs.shard_components)) {
+    multiply(lhs.shard_components.at(dim_idx));
+  }
+
+  return lhs;
+}
+
+ParallelTensorSpaceCoordinate &operator*=(ParallelTensorSpaceCoordinate &lhs,
+                                          nonnegative_int rhs) {
+  return generic_inplace_multiply<nonnegative_int>(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate &operator*=(ParallelTensorSpaceCoordinate &lhs,
+                                          positive_int rhs) {
+  return generic_inplace_multiply<positive_int>(lhs, rhs);
+}
+
+ParallelTensorSpaceCoordinate &operator*=(ParallelTensorSpaceCoordinate &lhs,
+                                          int_ge_two rhs) {
+  return generic_inplace_multiply<int_ge_two>(lhs, rhs);
 }
 
 } // namespace FlexFlow
