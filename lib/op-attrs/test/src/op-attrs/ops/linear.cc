@@ -378,7 +378,7 @@ TEST_SUITE(FF_TEST_SUITE) {
           },
       };
 
-      return shard_signature_instance_is_valid(
+      return standard_operator_shard_signature_instance_is_valid(
           /*attrs=*/ComputationGraphOpAttrs{attrs},
           /*input_shapes=*/input_shapes,
           /*run_op=*/run_linear,

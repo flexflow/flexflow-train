@@ -100,6 +100,18 @@ positive_int get_degree_for_parallel_tensor_dim_idx(
   }
 }
 
+positive_int &get_degree_for_parallel_tensor_dim_idx(
+    ParallelTensorDimDegrees &dim_degrees,
+    parallel_tensor_dim_idx_t const &idx) {
+  if (idx == sum_dim_idx()) {
+    return dim_degrees.sum_degree.value;
+  } else if (idx == discard_copy_dim_idx()) {
+    return dim_degrees.discard_copy_degree.value;
+  } else {
+    return dim_degrees.shard_degrees.at(idx.require_shard_dim());
+  }
+}
+
 positive_int
     get_degree_for_relative_ff_dim_t(ParallelTensorDimDegrees const &degrees,
                                      relative_ff_dim_t const &dim) {

@@ -19,7 +19,7 @@
 
 namespace FlexFlow {
 
-bool shard_signature_instance_is_valid(
+bool standard_operator_shard_signature_instance_is_valid(
     ComputationGraphOpAttrs const &attrs,
     std::map<TensorSlotName, ParallelTensorShape> const &input_shapes,
     std::function<std::map<TensorSlotName, GenericTensorAccessorR>(
@@ -93,8 +93,8 @@ bool shard_signature_instance_is_valid(
   };
 
   std::map<TensorSlotName, GenericTensorAccessorR> op_then_unpar =
-      unparallelize(parallelize_tensor_operation(
-          incoming, shard_signature_instance.get_shard_bindings(), run_op));
+      unparallelize(parallelize_standard_tensor_operation(
+          shard_signature_instance, run_op)(incoming));
 
   std::map<TensorSlotName, GenericTensorAccessorR> unpar_then_op =
       run_op(unparallelize(incoming));
@@ -111,6 +111,66 @@ bool shard_signature_instance_is_valid(
     return accessors_are_approximately_equal(slot_op_then_unpar,
                                              slot_unpar_then_op);
   });
+}
+
+bool expansive_parallelism_operator_shard_signature_instance_is_valid(
+    ExpansiveParallelOpAttrs const &attrs,
+    ParallelTensorShape const &input_shape,
+    std::function<EmulatedParallelTensor(GenericTensorAccessorR const &)>
+        run_op,
+    int seed) {
+  Allocator cpu_allocator = create_local_cpu_memory_allocator();
+
+  EmulatedParallelTensor input = random_emulated_parallel_tensor_of_shape(
+      input_shape, cpu_allocator, seed);
+
+  ExpansiveParallelismOperatorShardSignatureInstance shard_signature_instance =
+      get_expansive_parallelism_operator_shard_signature_instance(
+          attrs, get_parallel_degrees(input_shape));
+
+  std::function<EmulatedParallelTensor(EmulatedParallelTensor const &)>
+      parallelized_op = parallelize_expansive_parallel_tensor_operation(
+          shard_signature_instance, run_op);
+
+  EmulatedParallelTensor parallelized_op_only = parallelized_op(input);
+  EmulatedParallelTensor unpar_then_op =
+      run_op(unparallelize_parallel_tensor(input, cpu_allocator));
+
+  return lhs_is_approximately_unparallelizable_to_rhs(parallelized_op_only,
+                                                      unpar_then_op);
+}
+
+bool contractive_parallelism_operator_shard_signature_instance_is_valid(
+    ContractiveParallelOpAttrs const &attrs,
+    ParallelTensorShape const &input_shape,
+    std::function<GenericTensorAccessorR(EmulatedParallelTensor const &)>
+        run_op,
+    int seed) {
+  Allocator cpu_allocator = create_local_cpu_memory_allocator();
+
+  EmulatedParallelTensor input = random_emulated_parallel_tensor_of_shape(
+      input_shape, cpu_allocator, seed);
+
+  ContractiveParallelismOperatorShardSignatureInstance
+      shard_signature_instance =
+          get_contractive_parallelism_operator_shard_signature_instance(
+              attrs, get_parallel_degrees(input_shape));
+
+  std::function<EmulatedParallelTensor(EmulatedParallelTensor const &)>
+      parallelized_op = parallelize_contractive_parallel_tensor_operation(
+          shard_signature_instance, run_op);
+
+  GenericTensorAccessorR op_then_unpar =
+      unparallelize_parallel_tensor(parallelized_op(input), cpu_allocator);
+
+  EmulatedParallelTensor unpared_input =
+      unparallelize_parallel_tensor_to_degrees(
+          input,
+          shard_signature_instance.input_dim_degrees_for_single_output_piece(),
+          cpu_allocator);
+  GenericTensorAccessorR unpar_then_op = run_op(unpared_input);
+
+  return accessors_are_approximately_equal(op_then_unpar, unpar_then_op);
 }
 
 } // namespace FlexFlow

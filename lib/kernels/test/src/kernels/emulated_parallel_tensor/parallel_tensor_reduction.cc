@@ -85,7 +85,7 @@ TEST_SUITE(FF_TEST_SUITE) {
         });
 
     EmulatedParallelTensor result =
-        perform_parallel_tensor_reduction(input, cpu_allocator);
+        perform_parallel_tensor_reduction(input, 2_ge2, cpu_allocator);
 
     GenericTensorAccessorR correct_shard1 =
         create_2d_accessor_r_with_contents<float>(
@@ -148,7 +148,7 @@ TEST_SUITE(FF_TEST_SUITE) {
           });
 
       EmulatedParallelTensor result =
-          perform_parallel_tensor_discard_copy(input);
+          perform_parallel_tensor_discard_copy(input, 2_ge2);
 
       EmulatedParallelTensor correct = EmulatedParallelTensor::from_piece_map(
           std::map<ParallelTensorSpaceCoordinate, GenericTensorAccessorR>{
@@ -188,7 +188,7 @@ TEST_SUITE(FF_TEST_SUITE) {
               },
           });
 
-      CHECK_THROWS(perform_parallel_tensor_discard_copy(input));
+      CHECK_THROWS(perform_parallel_tensor_discard_copy(input, 2_ge2));
     }
   }
 
@@ -217,7 +217,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
     SUBCASE("combine in dim 1") {
       EmulatedParallelTensor result = perform_parallel_tensor_combination(
-          input, ff_dim_t{1_n}, cpu_allocator);
+          input, ff_dim_t{1_n}, 2_ge2, cpu_allocator);
 
       GenericTensorAccessorR correct_shard1 =
           create_2d_accessor_r_with_contents<float>(
@@ -252,7 +252,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
     SUBCASE("combine in dim 0") {
       EmulatedParallelTensor result = perform_parallel_tensor_combination(
-          input, ff_dim_t{0_n}, cpu_allocator);
+          input, ff_dim_t{0_n}, 2_ge2, cpu_allocator);
 
       GenericTensorAccessorR correct_shard1 =
           create_2d_accessor_r_with_contents<float>(
