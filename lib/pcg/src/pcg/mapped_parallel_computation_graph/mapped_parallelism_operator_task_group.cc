@@ -35,7 +35,7 @@ MappedParallelismOperatorTaskGroup::MappedParallelismOperatorTaskGroup(
 
   auto satisfies_uniqueness = [&](TensorSlotName slot_1,
                                   TensorSlotName slot_2) -> bool {
-    std::optional<nonnegative_int> k =
+    std::optional<positive_int> k =
         mapped_op_task_shard_bindings_are_k_unique_on_slot(mapped_bindings,
                                                            slot_2);
 

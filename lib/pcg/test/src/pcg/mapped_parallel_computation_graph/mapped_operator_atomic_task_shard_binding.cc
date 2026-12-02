@@ -48,21 +48,21 @@ TEST_SUITE(FF_TEST_SUITE) {
       };
 
       SUBCASE("on the slot in question") {
-        std::optional<nonnegative_int> result =
+        std::optional<positive_int> result =
             mapped_op_task_shard_bindings_are_k_unique_on_slot(
                 bindings, TensorSlotName::INPUT);
 
-        std::optional<nonnegative_int> correct = 3_n;
+        std::optional<positive_int> correct = 3_p;
 
         CHECK(result == correct);
       }
 
       SUBCASE("but not the slot in question") {
-        std::optional<nonnegative_int> result =
+        std::optional<positive_int> result =
             mapped_op_task_shard_bindings_are_k_unique_on_slot(
                 bindings, TensorSlotName::OUTPUT);
 
-        std::optional<nonnegative_int> correct = std::nullopt;
+        std::optional<positive_int> correct = std::nullopt;
 
         CHECK(result == correct);
       }
@@ -77,11 +77,11 @@ TEST_SUITE(FF_TEST_SUITE) {
           mk_binding(4, 1, 3),
       };
 
-      std::optional<nonnegative_int> result =
+      std::optional<positive_int> result =
           mapped_op_task_shard_bindings_are_k_unique_on_slot(
               bindings, TensorSlotName::INPUT);
 
-      std::optional<nonnegative_int> correct = std::nullopt;
+      std::optional<positive_int> correct = std::nullopt;
 
       CHECK(result == correct);
     }

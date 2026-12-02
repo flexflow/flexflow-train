@@ -13,9 +13,8 @@ std::pair<ParallelTensorSpaceCoordinate, MappedOperatorAtomicTaskShardBinding>
     mapped_op_task_shard_binding_project_out_key(
         MappedOperatorAtomicTaskShardBinding const &, TensorSlotName);
 
-std::optional<nonnegative_int>
-    mapped_op_task_shard_bindings_are_k_unique_on_slot(
-        std::set<MappedOperatorAtomicTaskShardBinding> const &, TensorSlotName);
+std::optional<positive_int> mapped_op_task_shard_bindings_are_k_unique_on_slot(
+    std::set<MappedOperatorAtomicTaskShardBinding> const &, TensorSlotName);
 
 std::optional<int_ge_two>
     mapped_op_task_shard_bindings_are_strictly_k_unique_on_slot(

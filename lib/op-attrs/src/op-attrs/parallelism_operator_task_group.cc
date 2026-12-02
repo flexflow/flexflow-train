@@ -108,42 +108,41 @@ ParallelismOperatorTaskGroup::ParallelismOperatorTaskGroup(
                 coord_relation, component_for_dim, component_for_dim);
           });
 
-  std::map<parallel_tensor_dim_idx_t, std::optional<nonnegative_int>>
+  std::map<parallel_tensor_dim_idx_t, std::optional<positive_int>>
       left_ks_per_dim = map_values(
           single_dim_coord_relations,
           [&](BinaryRelation<nonnegative_int, nonnegative_int> const &rel)
-              -> std::optional<nonnegative_int> {
+              -> std::optional<positive_int> {
             return binary_relation_is_left_k_unique(rel);
           });
 
-  std::map<parallel_tensor_dim_idx_t, std::optional<nonnegative_int>>
+  std::map<parallel_tensor_dim_idx_t, std::optional<positive_int>>
       right_ks_per_dim = map_values(
           single_dim_coord_relations,
           [&](BinaryRelation<nonnegative_int, nonnegative_int> const &rel)
-              -> std::optional<nonnegative_int> {
+              -> std::optional<positive_int> {
             return binary_relation_is_right_k_unique(rel);
           });
 
-  auto is_k_gt_1 = [&](std::optional<nonnegative_int> const &x) -> bool {
+  auto is_k_gt_1 = [&](std::optional<positive_int> const &x) -> bool {
     return (x.has_value() && x.value() > 1);
   };
 
-  auto is_k_eq_1 = [&](std::optional<nonnegative_int> const &x) -> bool {
+  auto is_k_eq_1 = [&](std::optional<positive_int> const &x) -> bool {
     return (x.has_value() && x.value() == 1);
   };
 
   auto get_k_properties_pair =
-      [&](std::optional<nonnegative_int> const &x) -> std::pair<bool, bool> {
+      [&](std::optional<positive_int> const &x) -> std::pair<bool, bool> {
     return std::pair{
         is_k_gt_1(x),
         is_k_eq_1(x),
     };
   };
 
-  std::multiset<std::optional<nonnegative_int>> left_ks =
-      values(left_ks_per_dim);
+  std::multiset<std::optional<positive_int>> left_ks = values(left_ks_per_dim);
 
-  std::multiset<std::optional<nonnegative_int>> right_ks =
+  std::multiset<std::optional<positive_int>> right_ks =
       values(right_ks_per_dim);
 
   std::map<std::pair<bool, bool>, positive_int> left_k_property_counts =

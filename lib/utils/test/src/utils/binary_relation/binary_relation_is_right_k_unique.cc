@@ -18,15 +18,33 @@ TEST_SUITE(FF_TEST_SUITE) {
           {1, s_a},
           {1, s_b},
           {1, s_c},
+          {2, s_d},
+          {2, s_e},
+          {2, s_f},
+      };
+
+      std::optional<positive_int> result =
+          binary_relation_is_right_k_unique(rel);
+
+      std::optional<positive_int> correct = 3_p;
+
+      CHECK(result == correct);
+    }
+
+    SUBCASE("right elements overlap") {
+      BinaryRelation<int, std::string> rel = {
+          {1, s_a},
+          {1, s_b},
+          {1, s_c},
           {2, s_c},
           {2, s_d},
           {2, s_e},
       };
 
-      std::optional<nonnegative_int> result =
+      std::optional<positive_int> result =
           binary_relation_is_right_k_unique(rel);
 
-      std::optional<nonnegative_int> correct = 3_n;
+      std::optional<positive_int> correct = std::nullopt;
 
       CHECK(result == correct);
     }
@@ -38,10 +56,10 @@ TEST_SUITE(FF_TEST_SUITE) {
           {3, s_c},
       };
 
-      std::optional<nonnegative_int> result =
+      std::optional<positive_int> result =
           binary_relation_is_right_k_unique(rel);
 
-      std::optional<nonnegative_int> correct = 1_n;
+      std::optional<positive_int> correct = 1_p;
 
       CHECK(result == correct);
     }
@@ -54,10 +72,10 @@ TEST_SUITE(FF_TEST_SUITE) {
           {2, s_b},
       };
 
-      std::optional<nonnegative_int> result =
+      std::optional<positive_int> result =
           binary_relation_is_right_k_unique(rel);
 
-      std::optional<nonnegative_int> correct = 2_n;
+      std::optional<positive_int> correct = std::nullopt;
 
       CHECK(result == correct);
     }
@@ -65,12 +83,7 @@ TEST_SUITE(FF_TEST_SUITE) {
     SUBCASE("binary relation is empty") {
       BinaryRelation<int, std::string> rel = {};
 
-      std::optional<nonnegative_int> result =
-          binary_relation_is_right_k_unique(rel);
-
-      std::optional<nonnegative_int> correct = 0_n;
-
-      CHECK(result == correct);
+      CHECK_THROWS(binary_relation_is_right_k_unique(rel));
     }
 
     SUBCASE("binary relation not right k-unique due to inconsistent k size") {
@@ -82,10 +95,10 @@ TEST_SUITE(FF_TEST_SUITE) {
           {2, s_f},
       };
 
-      std::optional<nonnegative_int> result =
+      std::optional<positive_int> result =
           binary_relation_is_right_k_unique(rel);
 
-      std::optional<nonnegative_int> correct = std::nullopt;
+      std::optional<positive_int> correct = std::nullopt;
 
       CHECK(result == correct);
     }
@@ -95,15 +108,15 @@ TEST_SUITE(FF_TEST_SUITE) {
           {1, s_a},
           {2, s_a},
           {3, s_a},
-          {3, s_b},
           {4, s_b},
           {5, s_b},
+          {6, s_b},
       };
 
-      std::optional<nonnegative_int> result =
+      std::optional<positive_int> result =
           binary_relation_is_right_k_unique(rel);
 
-      std::optional<nonnegative_int> correct = std::nullopt;
+      std::optional<positive_int> correct = std::nullopt;
 
       CHECK(result == correct);
     }
