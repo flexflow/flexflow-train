@@ -58,6 +58,9 @@ BoundedComponent
                                       ParallelTensorSpaceCoordinate const &,
                                       parallel_tensor_dim_idx_t const &);
 
+std::map<parallel_tensor_dim_idx_t, nonnegative_int>
+    map_from_parallel_tensor_space_coord(ParallelTensorSpaceCoordinate const &);
+
 ParallelTensorSpaceCoordinate parallel_tensor_space_coord_from_map(
     std::map<parallel_tensor_dim_idx_t, nonnegative_int> const &);
 

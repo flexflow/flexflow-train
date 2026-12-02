@@ -152,6 +152,16 @@ BoundedComponent bounded_component_for_ptensor_dim(
   };
 }
 
+std::map<parallel_tensor_dim_idx_t, nonnegative_int>
+    map_from_parallel_tensor_space_coord(
+        ParallelTensorSpaceCoordinate const &coord) {
+  return generate_map(
+      get_dim_idxs_in_ptensor_space_coord(coord),
+      [&](parallel_tensor_dim_idx_t dim_idx) -> nonnegative_int {
+        return ptensor_coord_component_for_ptensor_dim_idx(coord, dim_idx);
+      });
+}
+
 ParallelTensorSpaceCoordinate parallel_tensor_space_coord_from_map(
     std::map<parallel_tensor_dim_idx_t, nonnegative_int> const &m) {
   ASSERT(contains_key(m, sum_dim_idx()));
