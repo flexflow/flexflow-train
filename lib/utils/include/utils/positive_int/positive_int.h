@@ -51,27 +51,44 @@ struct positive_int {
   friend bool operator>=(int lhs, positive_int rhs);
 
   positive_int operator+(positive_int other) const;
-  positive_int operator+(nonnegative_int other) const;
+
+  friend positive_int operator+(positive_int, nonnegative_int);
+  friend int operator+(positive_int, int);
+  friend positive_int operator+(nonnegative_int, positive_int);
+  friend int operator+(int, positive_int);
+
   positive_int &operator++();
   positive_int operator++(int);
   positive_int &operator+=(positive_int other);
   positive_int &operator+=(nonnegative_int other);
 
-  friend positive_int operator+(nonnegative_int lhs, positive_int rhs);
   friend nonnegative_int &operator+=(nonnegative_int &lhs, positive_int rhs);
+
+  friend int operator-(positive_int, positive_int);
+  friend int operator-(positive_int, nonnegative_int);
+  friend int operator-(positive_int, int);
+  friend int operator-(nonnegative_int, positive_int);
+  friend int operator-(int, positive_int);
+  friend int &operator-=(int &, positive_int);
 
   positive_int operator*(positive_int other) const;
   positive_int &operator*=(positive_int other);
-  nonnegative_int operator*(nonnegative_int other) const;
 
-  friend nonnegative_int operator*(nonnegative_int lhs, positive_int rhs);
+  friend nonnegative_int operator*(positive_int, nonnegative_int);
+  friend int operator*(positive_int, int);
+  friend float operator*(positive_int, float);
+  friend nonnegative_int operator*(nonnegative_int, positive_int);
+  friend int operator*(int, positive_int);
+  friend float operator*(float, positive_int);
 
-  float operator*(float other) const;
-  friend float operator*(float lhs, positive_int rhs);
+  friend nonnegative_int &operator*=(nonnegative_int &, positive_int);
+  friend int &operator*=(int &, positive_int);
+  friend float &operator*=(float &, positive_int);
 
   int operator/(int other) const;
   nonnegative_int operator/(positive_int other) const;
   friend nonnegative_int operator/(nonnegative_int lhs, positive_int rhs);
+  friend nonnegative_int &operator/=(nonnegative_int &lhs, positive_int rhs);
 
   friend int &operator/=(int &lhs, positive_int rhs);
 

@@ -67,16 +67,28 @@ struct int_ge_two {
   friend bool operator>=(int lhs, int_ge_two rhs);
 
   int_ge_two operator+(int_ge_two other) const;
-  int_ge_two operator+(positive_int other) const;
-  int_ge_two operator+(nonnegative_int other) const;
+
+  friend int_ge_two operator+(int_ge_two, positive_int);
+  friend int_ge_two operator+(int_ge_two, nonnegative_int);
+  friend int operator+(int_ge_two, int);
+  friend int_ge_two operator+(positive_int, int_ge_two);
+  friend int_ge_two operator+(nonnegative_int, int_ge_two);
+  friend int operator+(int, int_ge_two);
+
   int_ge_two &operator++();
   int_ge_two operator++(int);
   int_ge_two &operator+=(int_ge_two other);
   int_ge_two &operator+=(positive_int other);
   int_ge_two &operator+=(nonnegative_int other);
 
-  friend int_ge_two operator+(nonnegative_int lhs, int_ge_two rhs);
-  friend int_ge_two operator+(positive_int lhs, int_ge_two rhs);
+  friend int operator-(int_ge_two, int_ge_two);
+  friend int operator-(int_ge_two, positive_int);
+  friend int operator-(int_ge_two, nonnegative_int);
+  friend int operator-(int_ge_two, int);
+  friend int operator-(positive_int, int_ge_two);
+  friend int operator-(nonnegative_int, int_ge_two);
+  friend int operator-(int, int_ge_two);
+  friend int &operator-=(int, int_ge_two);
 
   int_ge_two operator*(int_ge_two other) const;
   int_ge_two &operator*=(int_ge_two other);

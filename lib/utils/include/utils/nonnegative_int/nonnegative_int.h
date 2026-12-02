@@ -41,9 +41,16 @@ public:
   friend bool operator>=(int const &lhs, nonnegative_int const &rhs);
 
   nonnegative_int operator+(nonnegative_int const &other) const;
+
+  friend int operator+(nonnegative_int, int);
+  friend int operator+(int, nonnegative_int);
+
   nonnegative_int &operator++();
   nonnegative_int operator++(int);
   nonnegative_int &operator+=(nonnegative_int const &other);
+
+  int operator-(nonnegative_int) const;
+  int operator-(int) const;
 
   nonnegative_int operator*(nonnegative_int const &other) const;
   nonnegative_int &operator*=(nonnegative_int const &other);

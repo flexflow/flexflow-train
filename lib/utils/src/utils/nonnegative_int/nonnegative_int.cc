@@ -104,6 +104,14 @@ nonnegative_int nonnegative_int::operator+(nonnegative_int const &other) const {
   return nonnegative_int{this->value_ + other.value_};
 }
 
+int operator+(nonnegative_int lhs, int rhs) {
+  return lhs.unwrap_nonnegative() + rhs;
+}
+
+int operator+(int lhs, nonnegative_int rhs) {
+  return lhs + rhs.unwrap_nonnegative();
+}
+
 nonnegative_int &nonnegative_int::operator++() {
   this->value_++;
   return *this;
@@ -118,6 +126,14 @@ nonnegative_int nonnegative_int::operator++(int) {
 nonnegative_int &nonnegative_int::operator+=(nonnegative_int const &other) {
   this->value_ += other.value_;
   return *this;
+}
+
+int nonnegative_int::operator-(nonnegative_int other) const {
+  return this->value_ - other.value_;
+}
+
+int nonnegative_int::operator-(int other) const {
+  return this->value_ - other;
 }
 
 nonnegative_int nonnegative_int::operator*(nonnegative_int const &other) const {

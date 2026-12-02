@@ -153,8 +153,20 @@ positive_int positive_int::operator+(positive_int other) const {
   return positive_int{this->value_ + other.value_};
 }
 
-positive_int positive_int::operator+(nonnegative_int other) const {
-  return positive_int{this->value_ + other.unwrap_nonnegative()};
+positive_int operator+(positive_int lhs, nonnegative_int rhs) {
+  return positive_int{lhs.int_from_positive_int() + rhs.unwrap_nonnegative()};
+}
+
+int operator+(positive_int lhs, int rhs) {
+  return lhs.int_from_positive_int() + rhs;
+}
+
+positive_int operator+(nonnegative_int lhs, positive_int rhs) {
+  return positive_int{lhs.unwrap_nonnegative() + rhs.int_from_positive_int()};
+}
+
+int operator+(int lhs, positive_int rhs) {
+  return lhs + rhs.int_from_positive_int();
 }
 
 nonnegative_int &operator+=(nonnegative_int &lhs, positive_int rhs) {
@@ -186,8 +198,28 @@ positive_int &positive_int::operator+=(nonnegative_int other) {
   return *this;
 }
 
-positive_int operator+(nonnegative_int lhs, positive_int rhs) {
-  return rhs + lhs;
+int operator-(positive_int lhs, positive_int rhs) {
+  return lhs.int_from_positive_int() - rhs.int_from_positive_int();
+}
+
+int operator-(positive_int lhs, nonnegative_int rhs) {
+  return lhs.int_from_positive_int() - rhs.unwrap_nonnegative();
+}
+
+int operator-(positive_int lhs, int rhs) {
+  return lhs.int_from_positive_int() - rhs;
+}
+
+int operator-(nonnegative_int lhs, positive_int rhs) {
+  return lhs.unwrap_nonnegative() - rhs.int_from_positive_int();
+}
+
+int operator-(int lhs, positive_int rhs) {
+  return lhs - rhs.int_from_positive_int();
+}
+
+int &operator-=(int &lhs, positive_int rhs) {
+  return (lhs -= rhs.int_from_positive_int());
 }
 
 positive_int positive_int::operator*(positive_int other) const {
@@ -200,20 +232,40 @@ positive_int &positive_int::operator*=(positive_int other) {
   return *this;
 }
 
-nonnegative_int positive_int::operator*(nonnegative_int other) const {
-  return other * *this;
+nonnegative_int operator*(positive_int lhs, nonnegative_int rhs) {
+  return lhs.nonnegative_int_from_positive_int() * rhs;
+}
+
+int operator*(positive_int lhs, int rhs) {
+  return lhs.int_from_positive_int() * rhs;
+}
+
+float operator*(positive_int lhs, float rhs) {
+  return lhs.int_from_positive_int() * rhs;
 }
 
 nonnegative_int operator*(nonnegative_int lhs, positive_int rhs) {
   return lhs * rhs.nonnegative_int_from_positive_int();
 }
 
-float positive_int::operator*(float other) const {
-  return this->value_ * other;
+int operator*(int lhs, positive_int rhs) {
+  return lhs * rhs.int_from_positive_int();
 }
 
 float operator*(float lhs, positive_int rhs) {
-  return lhs * rhs.value_;
+  return lhs * rhs.int_from_positive_int();
+}
+
+nonnegative_int &operator*=(nonnegative_int &lhs, positive_int rhs) {
+  return (lhs *= rhs.nonnegative_int_from_positive_int());
+}
+
+int &operator*=(int &lhs, positive_int rhs) {
+  return (lhs *= rhs.int_from_positive_int());
+}
+
+float &operator*=(float &lhs, positive_int rhs) {
+  return (lhs *= rhs.int_from_positive_int());
 }
 
 int positive_int::operator/(int other) const {
@@ -226,6 +278,10 @@ nonnegative_int positive_int::operator/(positive_int other) const {
 
 nonnegative_int operator/(nonnegative_int lhs, positive_int rhs) {
   return nonnegative_int{lhs.unwrap_nonnegative() / rhs.value_};
+}
+
+nonnegative_int &operator/=(nonnegative_int &lhs, positive_int rhs) {
+  return (lhs /= rhs.nonnegative_int_from_positive_int());
 }
 
 int &operator/=(int &lhs, positive_int rhs) {

@@ -209,16 +209,28 @@ int_ge_two int_ge_two::operator+(int_ge_two other) const {
   };
 }
 
-int_ge_two int_ge_two::operator+(positive_int other) const {
-  return int_ge_two{
-      this->value_ + other.int_from_positive_int(),
-  };
+int_ge_two operator+(int_ge_two lhs, positive_int rhs) {
+  return int_ge_two{lhs.int_from_int_ge_two() + rhs.int_from_positive_int()};
 }
 
-int_ge_two int_ge_two::operator+(nonnegative_int other) const {
-  return int_ge_two{
-      this->value_ + other.unwrap_nonnegative(),
-  };
+int_ge_two operator+(int_ge_two lhs, nonnegative_int rhs) {
+  return int_ge_two{lhs.int_from_int_ge_two() + rhs.unwrap_nonnegative()};
+}
+
+int operator+(int_ge_two lhs, int rhs) {
+  return lhs.int_from_int_ge_two() + rhs;
+}
+
+int_ge_two operator+(positive_int lhs, int_ge_two rhs) {
+  return int_ge_two{lhs.int_from_positive_int() + rhs.int_from_int_ge_two()};
+}
+
+int_ge_two operator+(nonnegative_int lhs, int_ge_two rhs) {
+  return int_ge_two{lhs.unwrap_nonnegative() + rhs.int_from_int_ge_two()};
+}
+
+int operator+(int lhs, int_ge_two rhs) {
+  return lhs + rhs.int_from_int_ge_two();
 }
 
 int_ge_two &int_ge_two::operator++() {
@@ -252,12 +264,36 @@ int_ge_two &int_ge_two::operator+=(nonnegative_int other) {
   return *this;
 }
 
-int_ge_two operator+(nonnegative_int lhs, int_ge_two rhs) {
-  return rhs + lhs;
+int operator-(int_ge_two lhs, int_ge_two rhs) {
+  return lhs.int_from_int_ge_two() - rhs.int_from_int_ge_two();
 }
 
-int_ge_two operator+(positive_int lhs, int_ge_two rhs) {
-  return rhs + lhs;
+int operator-(int_ge_two lhs, positive_int rhs) {
+  return lhs.int_from_int_ge_two() - rhs.int_from_positive_int();
+}
+
+int operator-(int_ge_two lhs, nonnegative_int rhs) {
+  return lhs.int_from_int_ge_two() - rhs.unwrap_nonnegative();
+}
+
+int operator-(int_ge_two lhs, int rhs) {
+  return lhs.int_from_int_ge_two() - rhs;
+}
+
+int operator-(positive_int lhs, int_ge_two rhs) {
+  return lhs.int_from_positive_int() - rhs.int_from_int_ge_two();
+}
+
+int operator-(nonnegative_int lhs, int_ge_two rhs) {
+  return lhs.unwrap_nonnegative() - rhs.int_from_int_ge_two();
+}
+
+int operator-(int lhs, int_ge_two rhs) {
+  return lhs - rhs.int_from_int_ge_two();
+}
+
+int &operator-=(int &lhs, int_ge_two rhs) {
+  return (lhs -= rhs.int_from_int_ge_two());
 }
 
 int_ge_two int_ge_two::operator*(int_ge_two other) const {
