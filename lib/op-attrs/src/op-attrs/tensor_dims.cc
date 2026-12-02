@@ -2,10 +2,12 @@
 #include "op-attrs/ff_ordered/ff_ordered_concat.h"
 #include "op-attrs/ff_ordered/ff_ordered_enumerate.h"
 #include "op-attrs/ff_ordered/ff_ordered_filtrans.h"
+#include "op-attrs/ff_ordered/ff_ordered_from_map.h"
 #include "op-attrs/ff_ordered/ff_ordered_get_idxs.h"
 #include "op-attrs/ff_ordered/ff_ordered_slice.h"
 #include "op-attrs/ff_ordered/ff_ordered_zip.h"
 #include "op-attrs/ff_ordered/ff_ordered_zip_with.h"
+#include "op-attrs/ff_ordered/map_from_ff_ordered.h"
 #include "op-attrs/replica_parallel_dim_set.h"
 #include "op-attrs/shard_parallel_dim.dtg.h"
 #include "utils/containers/all_are_true.h"
@@ -163,6 +165,15 @@ std::set<TensorDimsCoord>
                    [](std::vector<nonnegative_int> const &raw_point) {
                      return TensorDimsCoord{ff_ordered_of(raw_point)};
                    });
+}
+
+std::map<ff_dim_t, positive_int>
+    map_for_tensor_dims(TensorDims const &tensor_dims) {
+  return map_from_ff_ordered(tensor_dims.ff_ordered);
+}
+
+TensorDims tensor_dims_from_map(std::map<ff_dim_t, positive_int> const &m) {
+  return TensorDims{ff_ordered_from_map(m)};
 }
 
 std::set<ff_dim_t> get_ff_dim_t_set(TensorDims const &tensor_dims) {

@@ -40,6 +40,10 @@ TensorDimsCoord get_broadcast_src_coord(TensorDims const &input_dims,
 std::set<TensorDimsCoord>
     get_tensor_dims_coord_set(TensorDims const &tensor_dims);
 
+std::map<ff_dim_t, positive_int> map_for_tensor_dims(TensorDims const &);
+
+TensorDims tensor_dims_from_map(std::map<ff_dim_t, positive_int> const &);
+
 std::set<ff_dim_t> get_ff_dim_t_set(TensorDims const &);
 
 std::optional<TensorDims>
