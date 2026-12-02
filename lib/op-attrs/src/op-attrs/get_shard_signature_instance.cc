@@ -4,14 +4,15 @@
 
 namespace FlexFlow {
 
-ShardSignatureInstance get_shard_signature_instance(
+GenericOperatorShardSignatureInstance get_shard_signature_instance(
     ComputationGraphOpAttrs const &op_attrs,
     std::map<TensorSlotName, ParallelTensorDimDegrees> const
         &input_dim_degrees) {
   StandardOperatorTaskGroup task_group =
       get_standard_operator_task_group(op_attrs, input_dim_degrees);
 
-  return shard_signature_instance_from_standard_operator_task_group(task_group);
+  return generic_operator_shard_signature_instance_from_standard_operator_task_group(
+      task_group);
 }
 
 } // namespace FlexFlow

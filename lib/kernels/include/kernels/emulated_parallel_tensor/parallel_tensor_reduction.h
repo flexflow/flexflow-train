@@ -5,14 +5,14 @@
 #include "kernels/allocation.h"
 #include "kernels/emulated_parallel_tensor/emulated_parallel_tensor.dtg.h"
 #include "op-attrs/ff_dim_t.dtg.h"
-#include "op-attrs/operator_atomic_task_shard_binding.dtg.h"
+#include "op-attrs/generic_operator_shard_binding.dtg.h"
 #include "op-attrs/tensor_slot_name.dtg.h"
 
 namespace FlexFlow {
 
 std::map<TensorSlotName, EmulatedParallelTensor> parallelize_tensor_operation(
     std::map<TensorSlotName, EmulatedParallelTensor> const &inputs,
-    std::set<OperatorAtomicTaskShardBinding> const &bindings,
+    std::set<GenericOperatorShardBinding> const &bindings,
     std::function<std::map<TensorSlotName, GenericTensorAccessorR>(
         std::map<TensorSlotName, GenericTensorAccessorR> const &)> const
         &operation);

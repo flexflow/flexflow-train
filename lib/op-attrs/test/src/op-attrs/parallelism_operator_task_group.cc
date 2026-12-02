@@ -72,97 +72,22 @@ static TaskSpaceCoordinate make_2d_task_coord(int dim0_component,
 }
 
 TEST_SUITE(FF_TEST_SUITE) {
-  TEST_CASE("ParallelismOperatorTaskGroup constructor") {
-
-    auto one_slot_binding =
-        [&](ParallelTensorSpaceCoordinate const &output_coord,
-            TaskSpaceCoordinate const &task_space_coord)
-        -> AbstractedOperatorAtomicTaskShardBinding {
-      return AbstractedOperatorAtomicTaskShardBinding{
-          /*tensor_coords=*/std::map<TensorSlotName,
-                                     ParallelTensorSpaceCoordinate>{
-              {
-                  TensorSlotName::OUTPUT,
-                  output_coord,
-              },
-          },
-          /*task_coord=*/task_space_coord,
-      };
-    };
+  TEST_CASE("ParallelismOperatorTaskGroup::from_binding_set") {
 
     auto two_slot_binding =
         [&](ParallelTensorSpaceCoordinate const &input_coord,
             ParallelTensorSpaceCoordinate const &output_coord,
             TaskSpaceCoordinate const &task_space_coord)
-        -> AbstractedOperatorAtomicTaskShardBinding {
-      return AbstractedOperatorAtomicTaskShardBinding{
-          /*tensor_coords=*/std::map<TensorSlotName,
-                                     ParallelTensorSpaceCoordinate>{
-              {
-                  TensorSlotName::INPUT,
-                  input_coord,
-              },
-              {
-                  TensorSlotName::OUTPUT,
-                  output_coord,
-              },
-          },
+        -> ParallelismOperatorTaskShardBinding {
+      return ParallelismOperatorTaskShardBinding{
+          /*input_coord=*/input_coord,
+          /*output_coord=*/output_coord,
           /*task_coord=*/task_space_coord,
       };
     };
-
-    auto three_slot_binding =
-        [&](ParallelTensorSpaceCoordinate const &input_coord,
-            ParallelTensorSpaceCoordinate const &weight_coord,
-            ParallelTensorSpaceCoordinate const &output_coord,
-            TaskSpaceCoordinate const &task_space_coord)
-        -> AbstractedOperatorAtomicTaskShardBinding {
-      return AbstractedOperatorAtomicTaskShardBinding{
-          /*tensor_coords=*/std::map<TensorSlotName,
-                                     ParallelTensorSpaceCoordinate>{
-              {
-                  TensorSlotName::INPUT,
-                  input_coord,
-              },
-              {
-                  TensorSlotName::WEIGHT,
-                  weight_coord,
-              },
-              {
-                  TensorSlotName::OUTPUT,
-                  output_coord,
-              },
-          },
-          /*task_coord=*/task_space_coord,
-      };
-    };
-
-    SUBCASE("has more slots than INPUT and OUTPUT") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
-          three_slot_binding(make_1d_pt_coord(0, 0, 0),
-                             make_1d_pt_coord(0, 0, 0),
-                             make_1d_pt_coord(0, 0, 0),
-                             make_1d_task_coord(0)),
-          three_slot_binding(make_1d_pt_coord(0, 0, 0),
-                             make_1d_pt_coord(0, 0, 1),
-                             make_1d_pt_coord(0, 0, 1),
-                             make_1d_task_coord(1)),
-      };
-
-      CHECK_THROWS(ParallelismOperatorTaskGroup{input});
-    }
-
-    SUBCASE("has fewer slots than INPUT and OUTPUT") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
-          one_slot_binding(make_1d_pt_coord(0, 0, 0), make_1d_task_coord(0)),
-          one_slot_binding(make_1d_pt_coord(0, 0, 1), make_1d_task_coord(1)),
-      };
-
-      CHECK_THROWS(ParallelismOperatorTaskGroup{input});
-    }
 
     SUBCASE("input ptensor space is not orthotopic") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<ParallelismOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_1d_task_coord(0)),
@@ -174,11 +99,11 @@ TEST_SUITE(FF_TEST_SUITE) {
                            make_1d_task_coord(2)),
       };
 
-      CHECK_THROWS(ParallelismOperatorTaskGroup{input});
+      CHECK_THROWS(ParallelismOperatorTaskGroup::from_binding_set(input));
     }
 
     SUBCASE("output ptensor space is not orthotopic") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<ParallelismOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_1d_task_coord(0)),
@@ -190,11 +115,11 @@ TEST_SUITE(FF_TEST_SUITE) {
                            make_1d_task_coord(2)),
       };
 
-      CHECK_THROWS(ParallelismOperatorTaskGroup{input});
+      CHECK_THROWS(ParallelismOperatorTaskGroup::from_binding_set(input));
     }
 
     SUBCASE("task coord space is not orthotopic") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<ParallelismOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_2d_task_coord(0, 0)),
@@ -206,11 +131,11 @@ TEST_SUITE(FF_TEST_SUITE) {
                            make_2d_task_coord(1, 0)),
       };
 
-      CHECK_THROWS(ParallelismOperatorTaskGroup{input});
+      CHECK_THROWS(ParallelismOperatorTaskGroup::from_binding_set(input));
     }
 
     SUBCASE("coord relation is bi-unique") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<ParallelismOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_1d_task_coord(0)),
@@ -219,11 +144,11 @@ TEST_SUITE(FF_TEST_SUITE) {
                            make_1d_task_coord(1)),
       };
 
-      CHECK_THROWS(ParallelismOperatorTaskGroup{input});
+      CHECK_THROWS(ParallelismOperatorTaskGroup::from_binding_set(input));
     }
 
     SUBCASE("coord relation scales two dimensions at a time") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<ParallelismOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_2d_task_coord(0, 0)),
@@ -238,11 +163,11 @@ TEST_SUITE(FF_TEST_SUITE) {
                            make_2d_task_coord(1, 1)),
       };
 
-      CHECK_THROWS(ParallelismOperatorTaskGroup{input});
+      CHECK_THROWS(ParallelismOperatorTaskGroup::from_binding_set(input));
     }
 
     SUBCASE("coord relation is like Repartition") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<ParallelismOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_2d_task_coord(0, 0)),
@@ -258,11 +183,11 @@ TEST_SUITE(FF_TEST_SUITE) {
       };
 
       // check does not throw
-      ParallelismOperatorTaskGroup{input};
+      ParallelismOperatorTaskGroup::from_binding_set(input);
     }
 
     SUBCASE("coord relation is like Combine") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<ParallelismOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_2d_task_coord(0, 0)),
@@ -278,11 +203,11 @@ TEST_SUITE(FF_TEST_SUITE) {
       };
 
       // check does not throw
-      ParallelismOperatorTaskGroup{input};
+      ParallelismOperatorTaskGroup::from_binding_set(input);
     }
 
     SUBCASE("coord relation is like Replicate") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<ParallelismOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_2d_task_coord(0, 0)),
@@ -298,11 +223,11 @@ TEST_SUITE(FF_TEST_SUITE) {
       };
 
       // check does not throw
-      ParallelismOperatorTaskGroup{input};
+      ParallelismOperatorTaskGroup::from_binding_set(input);
     }
 
     SUBCASE("coord relation is like Reduction") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<ParallelismOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_2d_task_coord(0, 0)),
@@ -318,7 +243,7 @@ TEST_SUITE(FF_TEST_SUITE) {
       };
 
       // check does not throw
-      ParallelismOperatorTaskGroup{input};
+      ParallelismOperatorTaskGroup::from_binding_set(input);
     }
   }
 }

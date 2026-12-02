@@ -1,9 +1,8 @@
 #include "op-attrs/parallelism_operator_task_group.h"
-#include "op-attrs/abstracted_operator_atomic_task_shard_binding.h"
-#include "op-attrs/operator_atomic_task_shard_binding.h"
 #include "op-attrs/operator_task_space.h"
 #include "op-attrs/parallel_tensor_dim_degrees.h"
 #include "op-attrs/parallel_tensor_space_coordinate.h"
+#include "op-attrs/parallelism_operator_task_shard_binding.h"
 #include "op-attrs/task_space_coordinate.h"
 #include "utils/binary_relation/binary_relation.h"
 #include "utils/binary_relation/binary_relation_is_left_k_unique.h"
@@ -22,43 +21,35 @@
 #include "utils/hash/tuple.h"
 #include "utils/nonnegative_int/num_elements.h"
 #include "utils/optional.h"
+#include "utils/orthotope/dim_coord.h"
+#include "utils/orthotope/dim_coord_relation_is_k_unique_for_exactly_one_dimension.h"
 
 namespace FlexFlow {
 
+ParallelismOperatorTaskGroup ParallelismOperatorTaskGroup::from_binding_set(
+    std::set<ParallelismOperatorTaskShardBinding> const &binding_set) {
+  return ParallelismOperatorTaskGroup{binding_set};
+}
+
 ParallelismOperatorTaskGroup::ParallelismOperatorTaskGroup(
-    std::set<AbstractedOperatorAtomicTaskShardBinding> const &shard_bindings)
+    std::set<ParallelismOperatorTaskShardBinding> const &shard_bindings)
     : bindings(shard_bindings) {
-
-  std::set<TensorSlotName> slot_names = [&]() -> std::set<TensorSlotName> {
-    std::vector<std::set<TensorSlotName>> binding_slot_sets = transform(
-        vector_of(this->bindings),
-        [&](AbstractedOperatorAtomicTaskShardBinding const &s)
-            -> std::set<TensorSlotName> { return keys(s.tensor_coords); });
-
-    return require_all_same1(binding_slot_sets);
-  }();
-
-  {
-    std::set<TensorSlotName> expected_slot_names = {
-        TensorSlotName::INPUT,
-        TensorSlotName::OUTPUT,
-    };
-    ASSERT(slot_names == expected_slot_names);
-  }
 
   auto coords_for_slot = [&](TensorSlotName const &slot_name)
       -> std::set<ParallelTensorSpaceCoordinate> {
     return transform(this->bindings,
-                     [&](AbstractedOperatorAtomicTaskShardBinding const &b)
+                     [&](ParallelismOperatorTaskShardBinding const &b)
                          -> ParallelTensorSpaceCoordinate {
-                       return b.tensor_coords.at(slot_name);
+                       return parallelism_operator_task_shard_binding_get_slot(
+                           b, slot_name);
                      });
   };
 
-  std::set<TaskSpaceCoordinate> task_space_coordinates =
-      transform(this->bindings,
-                [&](AbstractedOperatorAtomicTaskShardBinding const &b)
-                    -> TaskSpaceCoordinate { return b.task_coord; });
+  std::set<TaskSpaceCoordinate> task_space_coordinates = transform(
+      this->bindings,
+      [&](ParallelismOperatorTaskShardBinding const &b) -> TaskSpaceCoordinate {
+        return b.task_coord;
+      });
 
   ASSERT(task_space_coord_set_is_orthotopic(task_space_coordinates));
 
@@ -77,93 +68,24 @@ ParallelismOperatorTaskGroup::ParallelismOperatorTaskGroup(
       coord_relation = BinaryRelation<ParallelTensorSpaceCoordinate,
                                       ParallelTensorSpaceCoordinate>{
           transform(shard_bindings,
-                    [&](AbstractedOperatorAtomicTaskShardBinding const &b)
+                    [&](ParallelismOperatorTaskShardBinding const &b)
                         -> std::pair<ParallelTensorSpaceCoordinate,
                                      ParallelTensorSpaceCoordinate> {
-                      auto [input_coord, output_coord] =
-                          require_two_keys(b.tensor_coords,
-                                           TensorSlotName::INPUT,
-                                           TensorSlotName::OUTPUT);
                       return std::pair{
-                          input_coord,
-                          output_coord,
+                          b.input_coord,
+                          b.output_coord,
                       };
                     }),
       };
 
-  std::map<parallel_tensor_dim_idx_t,
-           BinaryRelation<nonnegative_int, nonnegative_int>>
-      single_dim_coord_relations = generate_map(
-          dim_idxs,
-          [&](parallel_tensor_dim_idx_t const &dim_idx)
-              -> BinaryRelation<nonnegative_int, nonnegative_int> {
-            auto component_for_dim =
-                [&](ParallelTensorSpaceCoordinate const &coord)
-                -> nonnegative_int {
-              return ptensor_coord_component_for_ptensor_dim_idx(coord,
-                                                                 dim_idx);
-            };
+  BinaryRelation<DimCoord<parallel_tensor_dim_idx_t>,
+                 DimCoord<parallel_tensor_dim_idx_t>>
+      dim_coord_relation = binary_relation_transform_l_and_r(
+          coord_relation,
+          dim_coord_from_parallel_tensor_space_coord,
+          dim_coord_from_parallel_tensor_space_coord);
 
-            return binary_relation_transform_l_and_r(
-                coord_relation, component_for_dim, component_for_dim);
-          });
-
-  std::map<parallel_tensor_dim_idx_t, std::optional<positive_int>>
-      left_ks_per_dim = map_values(
-          single_dim_coord_relations,
-          [&](BinaryRelation<nonnegative_int, nonnegative_int> const &rel)
-              -> std::optional<positive_int> {
-            return binary_relation_is_left_k_unique(rel);
-          });
-
-  std::map<parallel_tensor_dim_idx_t, std::optional<positive_int>>
-      right_ks_per_dim = map_values(
-          single_dim_coord_relations,
-          [&](BinaryRelation<nonnegative_int, nonnegative_int> const &rel)
-              -> std::optional<positive_int> {
-            return binary_relation_is_right_k_unique(rel);
-          });
-
-  auto is_k_gt_1 = [&](std::optional<positive_int> const &x) -> bool {
-    return (x.has_value() && x.value() > 1);
-  };
-
-  auto is_k_eq_1 = [&](std::optional<positive_int> const &x) -> bool {
-    return (x.has_value() && x.value() == 1);
-  };
-
-  auto get_k_properties_pair =
-      [&](std::optional<positive_int> const &x) -> std::pair<bool, bool> {
-    return std::pair{
-        is_k_gt_1(x),
-        is_k_eq_1(x),
-    };
-  };
-
-  std::multiset<std::optional<positive_int>> left_ks = values(left_ks_per_dim);
-
-  std::multiset<std::optional<positive_int>> right_ks =
-      values(right_ks_per_dim);
-
-  std::map<std::pair<bool, bool>, positive_int> left_k_property_counts =
-      get_element_counts(transform(left_ks, get_k_properties_pair));
-
-  std::map<std::pair<bool, bool>, positive_int> right_k_property_counts =
-      get_element_counts(transform(right_ks, get_k_properties_pair));
-
-  std::map<std::pair<bool, bool>, positive_int> expected_k_counts = {
-      {
-          {true, false},
-          1_p,
-      },
-      {
-          {false, true},
-          positive_int{num_elements(dim_idxs).int_from_nonnegative_int() - 1},
-      },
-  };
-
-  ASSERT(left_k_property_counts == expected_k_counts ||
-         right_k_property_counts == expected_k_counts);
+  ASSERT(is_k_hemiunique_for_exactly_one_dimension(dim_coord_relation));
 }
 
 bool ParallelismOperatorTaskGroup::operator==(
@@ -196,22 +118,36 @@ bool ParallelismOperatorTaskGroup::operator>=(
   return this->tie() >= other.tie();
 }
 
-std::set<AbstractedOperatorAtomicTaskShardBinding> const &
+std::set<ParallelismOperatorTaskShardBinding> const &
     ParallelismOperatorTaskGroup::get_shard_bindings() const {
   return this->bindings;
 }
 
-std::tuple<std::set<AbstractedOperatorAtomicTaskShardBinding> const &>
+ParallelismOperatorShardSignatureInstance
+    ParallelismOperatorTaskGroup::get_shard_signature_instance() const {
+  return ParallelismOperatorShardSignatureInstance::from_binding_set(
+      transform(this->bindings,
+                [&](ParallelismOperatorTaskShardBinding const &b)
+                    -> ParallelismOperatorShardBinding {
+                  return ParallelismOperatorShardBinding{
+                      /*input_coord=*/b.input_coord,
+                      /*output_coord=*/b.output_coord,
+                  };
+                }));
+}
+
+std::tuple<std::set<ParallelismOperatorTaskShardBinding> const &>
     ParallelismOperatorTaskGroup::tie() const {
   return std::tie(this->bindings);
 }
 
 OperatorTaskSpace task_space_for_parallelism_operator_task_group(
     ParallelismOperatorTaskGroup const &task_group) {
-  std::set<TaskSpaceCoordinate> task_space_coords =
-      transform(task_group.get_shard_bindings(),
-                [&](AbstractedOperatorAtomicTaskShardBinding const &b)
-                    -> TaskSpaceCoordinate { return b.task_coord; });
+  std::set<TaskSpaceCoordinate> task_space_coords = transform(
+      task_group.get_shard_bindings(),
+      [&](ParallelismOperatorTaskShardBinding const &b) -> TaskSpaceCoordinate {
+        return b.task_coord;
+      });
 
   return assert_unwrap(
       strict_operator_task_space_for_coord_set(task_space_coords));
@@ -221,45 +157,18 @@ ParallelTensorDimDegrees
     parallel_tensor_space_for_parallelism_operator_task_group_and_slot(
         ParallelismOperatorTaskGroup const &task_group,
         TensorSlotName slot_name) {
-  std::set<ParallelTensorSpaceCoordinate> task_space_coords =
-      transform(task_group.get_shard_bindings(),
-                [&](AbstractedOperatorAtomicTaskShardBinding const &b)
-                    -> ParallelTensorSpaceCoordinate {
-                  return b.tensor_coords.at(slot_name);
-                });
+  std::set<ParallelTensorSpaceCoordinate> task_space_coords = transform(
+      task_group.get_shard_bindings(),
+      [&](ParallelismOperatorTaskShardBinding const &b)
+          -> ParallelTensorSpaceCoordinate {
+        return parallelism_operator_task_shard_binding_get_slot(b, slot_name);
+      });
 
   return assert_unwrap(
       strict_parallel_tensor_dim_degrees_for_coord_set(task_space_coords));
 }
 
-ShardSignatureInstance
-    shard_signature_instance_from_parallelism_operator_task_group(
-        ParallelismOperatorTaskGroup const &task_group) {
-  return ShardSignatureInstance{
-      transform(task_group.get_shard_bindings(),
-                [&](AbstractedOperatorAtomicTaskShardBinding const &b)
-                    -> OperatorAtomicTaskShardBinding {
-                  return operator_atomic_task_shard_binding_from_abstracted(b);
-                }),
-  };
-}
-
-ParallelismOperatorTaskGroup restrict_parallelism_operator_task_group_to_slots(
-    ParallelismOperatorTaskGroup const &task_group,
-    std::set<TensorSlotName> const &desired_slots) {
-  return ParallelismOperatorTaskGroup{
-      /*shard_bindings=*/
-      transform(
-          task_group.get_shard_bindings(),
-          [&](AbstractedOperatorAtomicTaskShardBinding const &b)
-              -> AbstractedOperatorAtomicTaskShardBinding {
-            return restrict_abstracted_operator_atomic_task_shard_binding_to_slots(
-                b, desired_slots);
-          }),
-  };
-}
-
-OperatorAtomicTaskShardBinding
+ParallelismOperatorShardBinding
     parallelism_op_task_group_get_binding_for_task_space_coord(
         ParallelismOperatorTaskGroup const &task_group,
         TaskSpaceCoordinate const &task_coord) {
@@ -273,10 +182,13 @@ OperatorAtomicTaskShardBinding
 
   return get_only(
       filtrans(task_group.get_shard_bindings(),
-               [&](AbstractedOperatorAtomicTaskShardBinding const &b)
-                   -> std::optional<OperatorAtomicTaskShardBinding> {
+               [&](ParallelismOperatorTaskShardBinding const &b)
+                   -> std::optional<ParallelismOperatorShardBinding> {
                  if (b.task_coord == task_coord) {
-                   return operator_atomic_task_shard_binding_from_abstracted(b);
+                   return ParallelismOperatorShardBinding{
+                       /*input_coord=*/b.input_coord,
+                       /*output_coord=*/b.output_coord,
+                   };
                  } else {
                    return std::nullopt;
                  }
@@ -305,10 +217,9 @@ using ::FlexFlow::ParallelismOperatorTaskGroup;
 
 ParallelismOperatorTaskGroup
     adl_serializer<ParallelismOperatorTaskGroup>::from_json(json const &j) {
-  return ParallelismOperatorTaskGroup{
+  return ParallelismOperatorTaskGroup::from_binding_set(
       j.template get<
-          ::std::set<::FlexFlow::AbstractedOperatorAtomicTaskShardBinding>>(),
-  };
+          ::std::set<::FlexFlow::ParallelismOperatorTaskShardBinding>>());
 }
 
 void adl_serializer<ParallelismOperatorTaskGroup>::to_json(

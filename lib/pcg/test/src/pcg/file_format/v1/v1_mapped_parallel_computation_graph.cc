@@ -1,11 +1,11 @@
 #include "pcg/file_format/v1/v1_mapped_parallel_computation_graph.h"
-#include "op-attrs/operator_atomic_task_shard_binding.dtg.h"
+#include "op-attrs/generic_operator_shard_binding.dtg.h"
 #include "op-attrs/parallel_tensor_space_coordinate.dtg.h"
 #include "op-attrs/tensor_slot_name.dtg.h"
 #include "pcg/device_type.dtg.h"
 #include "pcg/file_format/v1/v1_mapped_operator_task_group.h"
 #include "pcg/machine_space_coordinate.dtg.h"
-#include "pcg/mapped_parallel_computation_graph/mapped_operator_task_group.h"
+#include "pcg/mapped_parallel_computation_graph/generic_operator_mapped_task_group.h"
 #include "pcg/mapped_parallel_computation_graph/mapped_parallel_computation_graph.dtg.h"
 #include "pcg/mapped_parallel_computation_graph/mapped_parallel_computation_graph.h"
 #include "pcg/parallel_computation_graph/parallel_computation_graph.h"
@@ -38,7 +38,7 @@ TEST_SUITE(FF_TEST_SUITE) {
         /*device_idx=*/0_n,
     };
 
-    OperatorAtomicTaskShardBinding binding = OperatorAtomicTaskShardBinding{
+    GenericOperatorShardBinding binding = GenericOperatorShardBinding{
         /*tensor_coords=*/{
             {
                 TensorSlotName::OUTPUT,
@@ -51,8 +51,8 @@ TEST_SUITE(FF_TEST_SUITE) {
         },
     };
 
-    MappedOperatorTaskGroup task_group = MappedOperatorTaskGroup{
-        bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
+    GenericOperatorMappedTaskGroup task_group = GenericOperatorMappedTaskGroup{
+        bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
             {coord, binding},
         },
     };
@@ -71,8 +71,8 @@ TEST_SUITE(FF_TEST_SUITE) {
       CHECK(result == v1_mpcg);
     }
 
-    SUBCASE("MappedOperatorTaskGroup round-trips via from_v1") {
-      MappedOperatorTaskGroup result = from_v1(to_v1(task_group));
+    SUBCASE("GenericOperatorMappedTaskGroup round-trips via from_v1") {
+      GenericOperatorMappedTaskGroup result = from_v1(to_v1(task_group));
       CHECK(result == task_group);
     }
 

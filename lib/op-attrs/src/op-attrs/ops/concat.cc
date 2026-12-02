@@ -123,10 +123,10 @@ StandardOperatorTaskGroup concat_get_task_group(
       transform(
           get_parallel_tensor_space_coordinates(input_degrees),
           [&](ParallelTensorSpaceCoordinate const &input_coord)
-              -> AbstractedOperatorAtomicTaskShardBinding {
+              -> GenericOperatorTaskShardBinding {
             ParallelTensorSpaceCoordinate output_coord = input_coord;
 
-            return AbstractedOperatorAtomicTaskShardBinding{
+            return GenericOperatorTaskShardBinding{
                 /*tensor_coords=*/binary_merge_disjoint_maps(
                     generate_map(
                         input_slot_names,

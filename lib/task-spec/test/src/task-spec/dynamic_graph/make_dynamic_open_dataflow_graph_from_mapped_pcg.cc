@@ -31,22 +31,23 @@ TEST_SUITE(FF_TEST_SUITE) {
               /*shard_component=*/FFOrdered{0_n},
           };
 
-      MappedOperatorTaskGroup mapped_op_task_group = MappedOperatorTaskGroup{
-          {
+      GenericOperatorMappedTaskGroup mapped_op_task_group =
+          GenericOperatorMappedTaskGroup{
               {
-                  gpu0,
-                  OperatorAtomicTaskShardBinding{{
-                      {TensorSlotName::OUTPUT, tensor_coord0},
-                  }},
+                  {
+                      gpu0,
+                      GenericOperatorShardBinding{{
+                          {TensorSlotName::OUTPUT, tensor_coord0},
+                      }},
+                  },
+                  {
+                      gpu1,
+                      GenericOperatorShardBinding{{
+                          {TensorSlotName::OUTPUT, tensor_coord1},
+                      }},
+                  },
               },
-              {
-                  gpu1,
-                  OperatorAtomicTaskShardBinding{{
-                      {TensorSlotName::OUTPUT, tensor_coord1},
-                  }},
-              },
-          },
-      };
+          };
 
       ParallelTensorShape input_shape = ParallelTensorShape{
           /*dims=*/ParallelTensorDims{
@@ -308,28 +309,29 @@ TEST_SUITE(FF_TEST_SUITE) {
         };
       };
 
-      MappedOperatorTaskGroup mapped_op_task_group = MappedOperatorTaskGroup{
-          {
+      GenericOperatorMappedTaskGroup mapped_op_task_group =
+          GenericOperatorMappedTaskGroup{
               {
-                  gpu0,
-                  OperatorAtomicTaskShardBinding{{
-                      {TensorSlotName::INPUT, mk_2d_pt_coord(0_n, 0_n)},
-                      {TensorSlotName::WEIGHT, mk_2d_pt_coord(0_n, 0_n)},
-                      {TensorSlotName::BIAS, mk_1d_pt_coord(0_n, 0_n)},
-                      {TensorSlotName::OUTPUT, mk_2d_pt_coord(0_n, 0_n)},
-                  }},
+                  {
+                      gpu0,
+                      GenericOperatorShardBinding{{
+                          {TensorSlotName::INPUT, mk_2d_pt_coord(0_n, 0_n)},
+                          {TensorSlotName::WEIGHT, mk_2d_pt_coord(0_n, 0_n)},
+                          {TensorSlotName::BIAS, mk_1d_pt_coord(0_n, 0_n)},
+                          {TensorSlotName::OUTPUT, mk_2d_pt_coord(0_n, 0_n)},
+                      }},
+                  },
+                  {
+                      gpu1,
+                      GenericOperatorShardBinding{{
+                          {TensorSlotName::INPUT, mk_2d_pt_coord(0_n, 1_n)},
+                          {TensorSlotName::WEIGHT, mk_2d_pt_coord(1_n, 0_n)},
+                          {TensorSlotName::BIAS, mk_1d_pt_coord(1_n, 0_n)},
+                          {TensorSlotName::OUTPUT, mk_2d_pt_coord(0_n, 1_n)},
+                      }},
+                  },
               },
-              {
-                  gpu1,
-                  OperatorAtomicTaskShardBinding{{
-                      {TensorSlotName::INPUT, mk_2d_pt_coord(0_n, 1_n)},
-                      {TensorSlotName::WEIGHT, mk_2d_pt_coord(1_n, 0_n)},
-                      {TensorSlotName::BIAS, mk_1d_pt_coord(1_n, 0_n)},
-                      {TensorSlotName::OUTPUT, mk_2d_pt_coord(0_n, 1_n)},
-                  }},
-              },
-          },
-      };
+          };
 
       MappedParallelLayerInvocationInfo input =
           MappedParallelLayerInvocationInfo{
@@ -672,52 +674,55 @@ TEST_SUITE(FF_TEST_SUITE) {
             /*shard_component=*/FFOrdered{0_n, 0_n},
         };
 
-    MappedOperatorTaskGroup input_op_mapping = MappedOperatorTaskGroup{
-        {
-            {
-                gpu0,
-                OperatorAtomicTaskShardBinding{{
-                    {TensorSlotName::OUTPUT, nonparallel_coord},
-                }},
-            },
-        },
-    };
-
-    MappedOperatorTaskGroup weight_1_op_mapping = MappedOperatorTaskGroup{
-        {
-            {
-                gpu0,
-                OperatorAtomicTaskShardBinding{{
-                    {TensorSlotName::OUTPUT, nonparallel_coord},
-                }},
-            },
-        },
-    };
-
-    MappedOperatorTaskGroup weight_2_op_mapping = MappedOperatorTaskGroup{
-        {
-            {
-                gpu0,
-                OperatorAtomicTaskShardBinding{{
-                    {TensorSlotName::OUTPUT, nonparallel_coord},
-                }},
-            },
-        },
-    };
-
-    MappedOperatorTaskGroup partition_input_op_mapping =
-        MappedOperatorTaskGroup{
+    GenericOperatorMappedTaskGroup input_op_mapping =
+        GenericOperatorMappedTaskGroup{
             {
                 {
                     gpu0,
-                    OperatorAtomicTaskShardBinding{{
+                    GenericOperatorShardBinding{{
+                        {TensorSlotName::OUTPUT, nonparallel_coord},
+                    }},
+                },
+            },
+        };
+
+    GenericOperatorMappedTaskGroup weight_1_op_mapping =
+        GenericOperatorMappedTaskGroup{
+            {
+                {
+                    gpu0,
+                    GenericOperatorShardBinding{{
+                        {TensorSlotName::OUTPUT, nonparallel_coord},
+                    }},
+                },
+            },
+        };
+
+    GenericOperatorMappedTaskGroup weight_2_op_mapping =
+        GenericOperatorMappedTaskGroup{
+            {
+                {
+                    gpu0,
+                    GenericOperatorShardBinding{{
+                        {TensorSlotName::OUTPUT, nonparallel_coord},
+                    }},
+                },
+            },
+        };
+
+    GenericOperatorMappedTaskGroup partition_input_op_mapping =
+        GenericOperatorMappedTaskGroup{
+            {
+                {
+                    gpu0,
+                    GenericOperatorShardBinding{{
                         {TensorSlotName::INPUT, nonparallel_coord},
                         {TensorSlotName::OUTPUT, mk_shard_coord(0_n)},
                     }},
                 },
                 {
                     gpu1,
-                    OperatorAtomicTaskShardBinding{{
+                    GenericOperatorShardBinding{{
                         {TensorSlotName::INPUT, nonparallel_coord},
                         {TensorSlotName::OUTPUT, mk_shard_coord(1_n)},
                     }},
@@ -725,19 +730,19 @@ TEST_SUITE(FF_TEST_SUITE) {
             },
         };
 
-    MappedOperatorTaskGroup replicate_weight_1_op_mapping =
-        MappedOperatorTaskGroup{
+    GenericOperatorMappedTaskGroup replicate_weight_1_op_mapping =
+        GenericOperatorMappedTaskGroup{
             {
                 {
                     gpu0,
-                    OperatorAtomicTaskShardBinding{{
+                    GenericOperatorShardBinding{{
                         {TensorSlotName::INPUT, nonparallel_coord},
                         {TensorSlotName::OUTPUT, mk_replica_coord(0_n)},
                     }},
                 },
                 {
                     gpu1,
-                    OperatorAtomicTaskShardBinding{{
+                    GenericOperatorShardBinding{{
                         {TensorSlotName::INPUT, nonparallel_coord},
                         {TensorSlotName::OUTPUT, mk_replica_coord(1_n)},
                     }},
@@ -745,19 +750,19 @@ TEST_SUITE(FF_TEST_SUITE) {
             },
         };
 
-    MappedOperatorTaskGroup replicate_weight_2_op_mapping =
-        MappedOperatorTaskGroup{
+    GenericOperatorMappedTaskGroup replicate_weight_2_op_mapping =
+        GenericOperatorMappedTaskGroup{
             {
                 {
                     gpu0,
-                    OperatorAtomicTaskShardBinding{{
+                    GenericOperatorShardBinding{{
                         {TensorSlotName::INPUT, nonparallel_coord},
                         {TensorSlotName::OUTPUT, mk_replica_coord(0_n)},
                     }},
                 },
                 {
                     gpu1,
-                    OperatorAtomicTaskShardBinding{{
+                    GenericOperatorShardBinding{{
                         {TensorSlotName::INPUT, nonparallel_coord},
                         {TensorSlotName::OUTPUT, mk_replica_coord(1_n)},
                     }},
@@ -765,47 +770,49 @@ TEST_SUITE(FF_TEST_SUITE) {
             },
         };
 
-    MappedOperatorTaskGroup linear_1_op_mapping = MappedOperatorTaskGroup{
-        {
+    GenericOperatorMappedTaskGroup linear_1_op_mapping =
+        GenericOperatorMappedTaskGroup{
             {
-                gpu0,
-                OperatorAtomicTaskShardBinding{{
-                    {TensorSlotName::INPUT, mk_shard_coord(0_n)},
-                    {TensorSlotName::WEIGHT, mk_replica_coord(0_n)},
-                    {TensorSlotName::OUTPUT, mk_shard_coord(0_n)},
-                }},
+                {
+                    gpu0,
+                    GenericOperatorShardBinding{{
+                        {TensorSlotName::INPUT, mk_shard_coord(0_n)},
+                        {TensorSlotName::WEIGHT, mk_replica_coord(0_n)},
+                        {TensorSlotName::OUTPUT, mk_shard_coord(0_n)},
+                    }},
+                },
+                {
+                    gpu1,
+                    GenericOperatorShardBinding{{
+                        {TensorSlotName::INPUT, mk_shard_coord(1_n)},
+                        {TensorSlotName::WEIGHT, mk_replica_coord(1_n)},
+                        {TensorSlotName::OUTPUT, mk_shard_coord(1_n)},
+                    }},
+                },
             },
-            {
-                gpu1,
-                OperatorAtomicTaskShardBinding{{
-                    {TensorSlotName::INPUT, mk_shard_coord(1_n)},
-                    {TensorSlotName::WEIGHT, mk_replica_coord(1_n)},
-                    {TensorSlotName::OUTPUT, mk_shard_coord(1_n)},
-                }},
-            },
-        },
-    };
+        };
 
-    MappedOperatorTaskGroup linear_2_op_mapping = MappedOperatorTaskGroup{
-        {
+    GenericOperatorMappedTaskGroup linear_2_op_mapping =
+        GenericOperatorMappedTaskGroup{
             {
-                gpu0,
-                OperatorAtomicTaskShardBinding{{
-                    {TensorSlotName::INPUT, mk_shard_coord(0_n)},
-                    {TensorSlotName::WEIGHT, mk_replica_coord(0_n)},
-                    {TensorSlotName::OUTPUT, mk_shard_coord(0_n)},
-                }},
+                {
+                    gpu0,
+                    GenericOperatorShardBinding{{
+                        {TensorSlotName::INPUT, mk_shard_coord(0_n)},
+                        {TensorSlotName::WEIGHT, mk_replica_coord(0_n)},
+                        {TensorSlotName::OUTPUT, mk_shard_coord(0_n)},
+                    }},
+                },
+                {
+                    gpu1,
+                    GenericOperatorShardBinding{{
+                        {TensorSlotName::INPUT, mk_shard_coord(1_n)},
+                        {TensorSlotName::WEIGHT, mk_replica_coord(1_n)},
+                        {TensorSlotName::OUTPUT, mk_shard_coord(1_n)},
+                    }},
+                },
             },
-            {
-                gpu1,
-                OperatorAtomicTaskShardBinding{{
-                    {TensorSlotName::INPUT, mk_shard_coord(1_n)},
-                    {TensorSlotName::WEIGHT, mk_replica_coord(1_n)},
-                    {TensorSlotName::OUTPUT, mk_shard_coord(1_n)},
-                }},
-            },
-        },
-    };
+        };
 
     MappedParallelComputationGraph mpcg =
         mapped_pcg_from_pcg_and_mapped_op_task_groups(
@@ -893,7 +900,7 @@ TEST_SUITE(FF_TEST_SUITE) {
       auto mk_node_attrs =
           [&](parallel_layer_guid_t const &layer_guid,
               PCGOperatorAttrs const &op_attrs,
-              MappedOperatorTaskGroup const &mapped_op_task_group)
+              GenericOperatorMappedTaskGroup const &mapped_op_task_group)
           -> DynamicNodeAttrs {
         return DynamicNodeAttrs{
             /*task_type=*/std::nullopt,

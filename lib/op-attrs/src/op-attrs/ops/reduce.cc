@@ -119,11 +119,11 @@ StandardOperatorTaskGroup
   return StandardOperatorTaskGroup{
       transform(get_parallel_tensor_space_coordinates(input_degrees),
                 [&](ParallelTensorSpaceCoordinate const &input_coord)
-                    -> AbstractedOperatorAtomicTaskShardBinding {
+                    -> GenericOperatorTaskShardBinding {
                   ParallelTensorSpaceCoordinate output_coord =
                       output_coord_from_input_coord(input_coord);
 
-                  return AbstractedOperatorAtomicTaskShardBinding{
+                  return GenericOperatorTaskShardBinding{
                       /*tensor_corods=*/{
                           {
                               TensorSlotName::INPUT,

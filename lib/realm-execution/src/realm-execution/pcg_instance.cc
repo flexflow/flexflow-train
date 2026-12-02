@@ -101,7 +101,8 @@ PCGInstance create_pcg_instance(
     LossAttrs loss_attrs = loss_config.loss_attrs;
     GenericTensorAccessorR label_tensor = loss_config.label_tensor;
     parallel_tensor_guid_t logit_tensor = loss_config.logit_tensor;
-    MappedOperatorTaskGroup loss_op_task_group = loss_config.loss_mapping;
+    GenericOperatorMappedTaskGroup loss_op_task_group =
+        loss_config.loss_mapping;
 
     DynamicNodeMapping mapping = DynamicNodeMapping{
         /*op_task_group=*/loss_op_task_group,

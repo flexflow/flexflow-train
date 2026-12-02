@@ -3,12 +3,12 @@
 
 #include "compiler/machine_mapping/machine_view.dtg.h"
 #include "op-attrs/computation_graph_op_attrs.dtg.h"
-#include "op-attrs/operator_atomic_task_shard_binding.dtg.h"
+#include "op-attrs/generic_operator_shard_binding.dtg.h"
 #include "op-attrs/operator_task_space.dtg.h"
 #include "op-attrs/parallel_tensor_dim_degrees.dtg.h"
 #include "op-attrs/task_space_coordinate.dtg.h"
 #include "pcg/machine_compute_specification.dtg.h"
-#include "pcg/mapped_parallel_computation_graph/mapped_operator_task_group.h"
+#include "pcg/mapped_parallel_computation_graph/generic_operator_mapped_task_group.h"
 #include "pcg/operator_space_to_machine_space_mapping.dtg.h"
 #include "utils/bidict/bidict.h"
 #include <cstddef>
@@ -53,17 +53,18 @@ MachineView make_1d_machine_view(MachineSpaceCoordinate const &start,
 
 MachineView make_single_device_machine_view(MachineSpaceCoordinate const &);
 
-OperatorAtomicTaskShardBinding
-    operator_atomic_task_shard_binding_from_machine_view(
+GenericOperatorShardBinding
+    generic_operator_mapped_shard_binding_from_machine_view(
         ComputationGraphOpAttrs const &,
         std::vector<ParallelTensorDimDegrees> const &,
         MachineView const &,
         MachineSpaceCoordinate const &);
 
-MappedOperatorTaskGroup mapped_operator_task_group_from_machine_view(
-    ComputationGraphOpAttrs const &,
-    std::map<TensorSlotName, ParallelTensorDimDegrees> const &,
-    MachineView const &);
+GenericOperatorMappedTaskGroup
+    generic_operator_mapped_task_group_from_machine_view(
+        ComputationGraphOpAttrs const &,
+        std::map<TensorSlotName, ParallelTensorDimDegrees> const &,
+        MachineView const &);
 
 bidict<ParallelTensorSpaceCoordinate, MachineSpaceCoordinate>
     get_tensor_shard_to_device_coord_mapping(ComputationGraphOpAttrs const &,

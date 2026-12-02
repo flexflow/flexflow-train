@@ -5,9 +5,13 @@
 
 namespace FlexFlow {
 
-OperatorAtomicTaskShardBinding
+GenericOperatorShardBinding
     generic_op_task_group_get_binding_for_task_space_coord(
         GenericOperatorTaskGroup const &, TaskSpaceCoordinate const &);
+
+[[nodiscard]] GenericOperatorShardSignatureInstance
+    generic_operator_shard_signature_instance_for_generic_operator_task_group(
+        GenericOperatorTaskGroup const &);
 
 } // namespace FlexFlow
 

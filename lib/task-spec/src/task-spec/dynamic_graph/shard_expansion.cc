@@ -1,5 +1,5 @@
 #include "task-spec/dynamic_graph/shard_expansion.h"
-#include "op-attrs/operator_atomic_task_shard_binding.h"
+#include "op-attrs/generic_operator_shard_binding.h"
 #include "task-spec/dynamic_graph/dynamic_node_invocation.h"
 #include "task-spec/dynamic_graph/dynamic_node_mapping.h"
 #include "task-spec/dynamic_graph/dynamic_open_dataflow_graph.h"
@@ -90,7 +90,7 @@ void require_graph_is_ready_for_shard_expansion(
 static DynamicNodeInvocationShardingInfo invocation_sharding_info_for_binding(
     DynamicNodeInvocation const &i,
     global_device_id_t const &device_id,
-    OperatorAtomicTaskShardBinding const &binding) {
+    GenericOperatorShardBinding const &binding) {
 
   auto shard_expand_value_attrs =
       [&](DynamicTensorSlot const &s,
@@ -139,10 +139,10 @@ static bidict<ParallelTensorSpaceCoordinate, global_device_id_t>
                             });
 }
 
-static DynamicNodeInvocation shard_invocation_for_binding(
-    DynamicNodeInvocation const &i,
-    global_device_id_t const &device_id,
-    OperatorAtomicTaskShardBinding const &binding) {
+static DynamicNodeInvocation
+    shard_invocation_for_binding(DynamicNodeInvocation const &i,
+                                 global_device_id_t const &device_id,
+                                 GenericOperatorShardBinding const &binding) {
 
   auto shard_expand_value_attrs =
       [&](DynamicTensorSlot const &s,
@@ -206,7 +206,7 @@ static std::set<DynamicNodeInvocationShardingInfo>
         return invocation_sharding_info_for_binding(
             i,
             device_id,
-            OperatorAtomicTaskShardBinding{{
+            GenericOperatorShardBinding{{
                 {input_slot.slot_name, p},
                 {output_slot.slot_name, p},
             }});
@@ -249,11 +249,11 @@ static std::set<DynamicNodeInvocationShardingInfo>
   auto get_task_shard_device_ids_for_input_tensor_shard =
       [&](ParallelTensorSpaceCoordinate const &input_tensor_shard)
       -> nonempty_set<global_device_id_t> {
-    bidict<global_device_id_t, OperatorAtomicTaskShardBinding>
+    bidict<global_device_id_t, GenericOperatorShardBinding>
         dependent_on_input_tensor_shard = bidict_filter_values(
             dynamic_node_mapping_get_shard_bindings(node_mapping),
-            [&](OperatorAtomicTaskShardBinding const &b) -> bool {
-              return ptensor_space_coord_for_slot_name(
+            [&](GenericOperatorShardBinding const &b) -> bool {
+              return generic_operator_shard_binding_ptensor_space_coord_for_slot_name(
                          b, TensorSlotName::INPUT) == input_tensor_shard;
             });
 
@@ -359,11 +359,11 @@ static std::set<DynamicNodeInvocationShardingInfo>
   auto get_task_shard_device_ids_for_input_grad_tensor_shard =
       [&](ParallelTensorSpaceCoordinate const &input_grad_tensor_shard)
       -> nonempty_set<global_device_id_t> {
-    bidict<global_device_id_t, OperatorAtomicTaskShardBinding>
+    bidict<global_device_id_t, GenericOperatorShardBinding>
         produce_input_grad_tensor_shard = bidict_filter_values(
             dynamic_node_mapping_get_shard_bindings(node_mapping),
-            [&](OperatorAtomicTaskShardBinding const &b) -> bool {
-              return ptensor_space_coord_for_slot_name(
+            [&](GenericOperatorShardBinding const &b) -> bool {
+              return generic_operator_shard_binding_ptensor_space_coord_for_slot_name(
                          b, TensorSlotName::INPUT) == input_grad_tensor_shard;
             });
 
@@ -592,7 +592,7 @@ std::set<DynamicNodeInvocationShardingInfo>
       return transform(shard_machine_coords,
                        [&](global_device_id_t const &device_id)
                            -> DynamicNodeInvocationShardingInfo {
-                         OperatorAtomicTaskShardBinding slot_bindings =
+                         GenericOperatorShardBinding slot_bindings =
                              dynamic_node_mapping_get_shard_binding_for_device(
                                  mapping, device_id);
 

@@ -1,0 +1,24 @@
+namespace = "FlexFlow"
+name = "ParallelismOperatorShardBinding"
+type = "struct"
+features = [
+  "eq",
+  "ord",
+  "hash",
+  "json",
+  "fmt",
+]
+
+includes = [
+  "op-attrs/parallel_tensor_space_coordinate.dtg.h",
+]
+
+src_includes = []
+
+[[fields]]
+name = "input_coord"
+type = "::FlexFlow::ParallelTensorSpaceCoordinate"
+
+[[fields]]
+name = "output_coord"
+type = "::FlexFlow::ParallelTensorSpaceCoordinate"

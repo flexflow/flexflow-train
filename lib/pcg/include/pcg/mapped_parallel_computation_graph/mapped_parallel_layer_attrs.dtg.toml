@@ -10,7 +10,7 @@ features = [
 ]
 
 includes = [
-  "pcg/mapped_parallel_computation_graph/mapped_operator_task_group.h",
+  "pcg/mapped_parallel_computation_graph/generic_operator_mapped_task_group.h",
   "op-attrs/pcg_operator_attrs.dtg.h",
   "utils/stack_string.h",
   "<optional>",
@@ -32,4 +32,4 @@ type = "std::optional<::FlexFlow::stack_string<MAX_OPNAME>>"
 
 [[fields]]
 name = "mapping"
-type = "::FlexFlow::MappedOperatorTaskGroup"
+type = "::FlexFlow::GenericOperatorMappedTaskGroup"

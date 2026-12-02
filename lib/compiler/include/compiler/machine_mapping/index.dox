@@ -7,7 +7,7 @@ namespace FlexFlow {
 
 Core functionality includes:
 - \ref MachineView "": the compiler-side representation of a mapping.
-  For the runtime-side representation, see \ref MappedOperatorTaskGroup.
+  For the runtime-side representation, see \ref GenericOperatorMappedTaskGroup.
 - \ref allowed_machine_views.h
 
 */

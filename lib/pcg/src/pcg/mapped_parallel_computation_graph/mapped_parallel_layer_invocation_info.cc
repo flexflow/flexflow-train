@@ -5,7 +5,7 @@ namespace FlexFlow {
 MappedParallelLayerInvocationInfo
     mapped_parallel_layer_invocation_info_from_pcg_invocation_and_mapping(
         ParallelLayerInvocationInfo const &invocation_info,
-        MappedOperatorTaskGroup const &mapping) {
+        GenericOperatorMappedTaskGroup const &mapping) {
   return MappedParallelLayerInvocationInfo{
       /*incoming=*/invocation_info.incoming,
       /*layer_info=*/

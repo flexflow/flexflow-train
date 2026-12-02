@@ -10,7 +10,7 @@ features = [
 ]
 
 includes = [
-  "pcg/mapped_parallel_computation_graph/mapped_operator_task_group.h",
+  "pcg/mapped_parallel_computation_graph/generic_operator_mapped_task_group.h",
   "pcg/device_type.dtg.h",
 ]
 
@@ -19,7 +19,7 @@ src_includes = [
 
 [[fields]]
 name = "op_task_group"
-type = "::FlexFlow::MappedOperatorTaskGroup"
+type = "::FlexFlow::GenericOperatorMappedTaskGroup"
 
 [[fields]]
 name = "device_type"

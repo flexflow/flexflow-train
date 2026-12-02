@@ -18,22 +18,22 @@ std::string format_as(SearchResult const &r) {
                      r.machine_mapping);
 }
 
-static std::pair<parallel_layer_guid_t, MappedOperatorTaskGroup>
+static std::pair<parallel_layer_guid_t, GenericOperatorMappedTaskGroup>
     single_device_mapping_from_pcg_invocation_info(
         ParallelLayerInvocationInfo const &info) {
   // Everything maps to zero
   ParallelTensorSpaceCoordinate tensor_coord_zero{
       0_n, 0_n, FFOrdered<nonnegative_int>{0_n}};
   MachineSpaceCoordinate machine_coord_zero{0_n, 0_n};
-  OperatorAtomicTaskShardBinding shard_binding{binary_merge_disjoint_maps(
+  GenericOperatorShardBinding shard_binding{binary_merge_disjoint_maps(
       map_values(info.incoming,
                  [&](ParallelTensorInfo const &) { return tensor_coord_zero; }),
       map_values(info.outgoing, [&](ParallelTensorInfo const &) {
         return tensor_coord_zero;
       }))};
-  return std::pair<parallel_layer_guid_t, MappedOperatorTaskGroup>{
+  return std::pair<parallel_layer_guid_t, GenericOperatorMappedTaskGroup>{
       info.layer_info.guid,
-      MappedOperatorTaskGroup{{{machine_coord_zero, shard_binding}}},
+      GenericOperatorMappedTaskGroup{{{machine_coord_zero, shard_binding}}},
   };
 }
 

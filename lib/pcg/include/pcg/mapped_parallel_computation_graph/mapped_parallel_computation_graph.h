@@ -13,7 +13,7 @@ std::set<parallel_layer_guid_t>
 std::set<MappedParallelLayerInvocationInfo>
     mpcg_get_invocation_set(MappedParallelComputationGraph const &);
 
-MappedOperatorTaskGroup
+GenericOperatorMappedTaskGroup
     mpcg_get_mapping_for_layer(MappedParallelComputationGraph const &,
                                parallel_layer_guid_t);
 
@@ -55,7 +55,7 @@ std::set<parallel_tensor_use_t>
 
 MappedParallelComputationGraph mapped_pcg_from_pcg_and_mapped_op_task_groups(
     ParallelComputationGraph const &pcg,
-    std::map<parallel_layer_guid_t, MappedOperatorTaskGroup> const
+    std::map<parallel_layer_guid_t, GenericOperatorMappedTaskGroup> const
         &mapped_op_task_groups);
 
 MappedParallelComputationGraph

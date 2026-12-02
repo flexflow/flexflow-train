@@ -21,7 +21,7 @@ namespace FlexFlow {
 
 static std::map<TensorSlotName, GenericTensorAccessorR> get_inputs_for_binding(
     std::map<TensorSlotName, EmulatedParallelTensor> const &inputs,
-    OperatorAtomicTaskShardBinding const &binding) {
+    GenericOperatorShardBinding const &binding) {
   ASSERT(is_subseteq_of(keys(inputs), keys(binding.tensor_coords)));
 
   std::set<TensorSlotName> input_slots = keys(inputs);
@@ -39,7 +39,7 @@ static std::map<TensorSlotName, GenericTensorAccessorR> get_inputs_for_binding(
 static std::map<TensorSlotName, GenericTensorAccessorR>
     apply_tensor_operation_to_binding(
         std::map<TensorSlotName, EmulatedParallelTensor> const &parallel_inputs,
-        OperatorAtomicTaskShardBinding const &binding,
+        GenericOperatorShardBinding const &binding,
         std::function<std::map<TensorSlotName, GenericTensorAccessorR>(
             std::map<TensorSlotName, GenericTensorAccessorR> const &)> const
             &operation) {
@@ -50,7 +50,7 @@ static std::map<TensorSlotName, GenericTensorAccessorR>
 }
 
 static EmulatedParallelTensor reconstruct_parallel_tensor_for_slot(
-    std::map<OperatorAtomicTaskShardBinding,
+    std::map<GenericOperatorShardBinding,
              std::map<TensorSlotName, GenericTensorAccessorR>> const
         &raw_outputs_for_bindings,
     TensorSlotName slot_name) {
@@ -58,7 +58,7 @@ static EmulatedParallelTensor reconstruct_parallel_tensor_for_slot(
       /*shards=*/
       map_keys_and_values(
           raw_outputs_for_bindings,
-          [&](OperatorAtomicTaskShardBinding const &b)
+          [&](GenericOperatorShardBinding const &b)
               -> ParallelTensorSpaceCoordinate {
             return b.tensor_coords.at(slot_name);
           },
@@ -71,7 +71,7 @@ static EmulatedParallelTensor reconstruct_parallel_tensor_for_slot(
 
 static std::map<TensorSlotName, EmulatedParallelTensor>
     reconstruct_parallel_tensors(
-        std::map<OperatorAtomicTaskShardBinding,
+        std::map<GenericOperatorShardBinding,
                  std::map<TensorSlotName, GenericTensorAccessorR>> const
             &raw_outputs_for_bindings) {
   std::set<TensorSlotName> output_slots = require_all_same1(transform(
@@ -88,15 +88,15 @@ static std::map<TensorSlotName, EmulatedParallelTensor>
 
 std::map<TensorSlotName, EmulatedParallelTensor> parallelize_tensor_operation(
     std::map<TensorSlotName, EmulatedParallelTensor> const &inputs,
-    std::set<OperatorAtomicTaskShardBinding> const &bindings,
+    std::set<GenericOperatorShardBinding> const &bindings,
     std::function<std::map<TensorSlotName, GenericTensorAccessorR>(
         std::map<TensorSlotName, GenericTensorAccessorR> const &)> const
         &operation) {
-  std::map<OperatorAtomicTaskShardBinding,
+  std::map<GenericOperatorShardBinding,
            std::map<TensorSlotName, GenericTensorAccessorR>>
       raw_outputs_for_bindings = generate_map(
           bindings,
-          [&](OperatorAtomicTaskShardBinding const &b)
+          [&](GenericOperatorShardBinding const &b)
               -> std::map<TensorSlotName, GenericTensorAccessorR> {
             return apply_tensor_operation_to_binding(inputs, b, operation);
           });

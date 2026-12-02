@@ -133,7 +133,7 @@ StandardOperatorTaskGroup batch_matmul_get_task_group(
               get_parallel_tensor_space_coordinates(rhs_input_degrees)),
           [&](std::pair<ParallelTensorSpaceCoordinate,
                         ParallelTensorSpaceCoordinate> const &coords)
-              -> std::optional<AbstractedOperatorAtomicTaskShardBinding> {
+              -> std::optional<GenericOperatorTaskShardBinding> {
             ParallelTensorSpaceCoordinate lhs_input_coord = coords.first;
             ParallelTensorSpaceCoordinate rhs_input_coord = coords.second;
 
@@ -223,7 +223,7 @@ StandardOperatorTaskGroup batch_matmul_get_task_group(
                     /*discard_copy_degree=*/output_copy_component,
                     /*shard_coords=*/output_shard_components);
 
-            return AbstractedOperatorAtomicTaskShardBinding{
+            return GenericOperatorTaskShardBinding{
                 /*tensor_corods=*/{
                     {
                         TensorSlotName::LHS_INPUT,

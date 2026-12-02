@@ -10,10 +10,10 @@ features = [
 
 includes = [
   "pcg/machine_space_coordinate.dtg.h",
-  "op-attrs/operator_atomic_task_shard_binding.dtg.h",
+  "op-attrs/generic_operator_shard_binding.dtg.h",
   "utils/bidict/bidict.h",
 ]
 
 [[fields]]
 name = "shard_bindings"
-type = "::FlexFlow::bidict<::FlexFlow::MachineSpaceCoordinate, ::FlexFlow::OperatorAtomicTaskShardBinding>"
+type = "::FlexFlow::bidict<::FlexFlow::MachineSpaceCoordinate, ::FlexFlow::GenericOperatorShardBinding>"

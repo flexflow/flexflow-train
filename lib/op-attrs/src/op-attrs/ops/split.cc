@@ -80,7 +80,7 @@ StandardOperatorTaskGroup
       transform(
           get_parallel_tensor_space_coordinates(input_degrees),
           [&](ParallelTensorSpaceCoordinate const &input_coord)
-              -> AbstractedOperatorAtomicTaskShardBinding {
+              -> GenericOperatorTaskShardBinding {
             std::map<TensorSlotName, ParallelTensorSpaceCoordinate>
                 output_coords = generate_map(
                     split_get_output_slot_names(attrs),
@@ -88,7 +88,7 @@ StandardOperatorTaskGroup
                       return input_coord;
                     });
 
-            return AbstractedOperatorAtomicTaskShardBinding{
+            return GenericOperatorTaskShardBinding{
                 /*tensor_coords=*/binary_merge_disjoint_maps(
                     std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
                         {

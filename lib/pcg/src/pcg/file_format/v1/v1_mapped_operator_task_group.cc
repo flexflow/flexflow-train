@@ -2,12 +2,12 @@
 
 namespace FlexFlow {
 
-V1MappedOperatorTaskGroup to_v1(MappedOperatorTaskGroup const &g) {
+V1MappedOperatorTaskGroup to_v1(GenericOperatorMappedTaskGroup const &g) {
   return V1MappedOperatorTaskGroup{g.get_shard_bindings()};
 }
 
-MappedOperatorTaskGroup from_v1(V1MappedOperatorTaskGroup const &v1) {
-  return MappedOperatorTaskGroup{v1.shard_bindings};
+GenericOperatorMappedTaskGroup from_v1(V1MappedOperatorTaskGroup const &v1) {
+  return GenericOperatorMappedTaskGroup{v1.shard_bindings};
 }
 
 } // namespace FlexFlow

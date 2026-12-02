@@ -4,7 +4,6 @@
 #include "kernels/copy_tensor_accessor.h"
 #include "kernels/format_accessor_contents.h"
 #include "kernels/tensor_accessor_reductions.h"
-#include "op-attrs/operator_atomic_task_shard_binding.dtg.h"
 #include "op-attrs/ops/element_unary.h"
 #include "op-attrs/parallel_tensor_shape.h"
 #include "op-attrs/tensor_shape.dtg.h"
@@ -48,7 +47,7 @@ static bool did_loss_decrease(GenericTensorAccessorR const &first_epoch,
 struct E2ETrainingConfig {
   MappedParallelComputationGraph mapped_pcg;
   LossAttrs loss_attrs;
-  MappedOperatorTaskGroup loss_mapping;
+  GenericOperatorMappedTaskGroup loss_mapping;
   OptimizerAttrs optimizer_attrs;
   parallel_tensor_guid_t logit_tensor;
   TensorShape input_shape;
@@ -157,36 +156,38 @@ static E2ETrainingConfig create_e2e_test_case() {
   MachineSpaceCoordinate cpu1{0_n, 1_n};
   ParallelTensorSpaceCoordinate tensor_coord0{0_n, 0_n, FFOrdered{0_n}};
 
-  std::map<parallel_layer_guid_t, MappedOperatorTaskGroup> mapping = {
+  std::map<parallel_layer_guid_t, GenericOperatorMappedTaskGroup> mapping = {
       {inputs_layer.parallel_layer,
-       MappedOperatorTaskGroup{
+       GenericOperatorMappedTaskGroup{
            {{cpu0,
-             OperatorAtomicTaskShardBinding{
+             GenericOperatorShardBinding{
                  {{TensorSlotName::OUTPUT, tensor_coord0}}}}}}},
       {weights_layer_1.parallel_layer,
-       MappedOperatorTaskGroup{
+       GenericOperatorMappedTaskGroup{
            {{cpu0,
-             OperatorAtomicTaskShardBinding{
+             GenericOperatorShardBinding{
                  {{TensorSlotName::OUTPUT, tensor_coord0}}}}}}},
       {weights_layer_2.parallel_layer,
-       MappedOperatorTaskGroup{
+       GenericOperatorMappedTaskGroup{
            {{cpu1,
-             OperatorAtomicTaskShardBinding{
+             GenericOperatorShardBinding{
                  {{TensorSlotName::OUTPUT, tensor_coord0}}}}}}},
       {linear_operator_1.parallel_layer,
-       MappedOperatorTaskGroup{{{cpu0,
-                                 OperatorAtomicTaskShardBinding{{
-                                     {TensorSlotName::INPUT, tensor_coord0},
-                                     {TensorSlotName::WEIGHT, tensor_coord0},
-                                     {TensorSlotName::OUTPUT, tensor_coord0},
-                                 }}}}}},
+       GenericOperatorMappedTaskGroup{
+           {{cpu0,
+             GenericOperatorShardBinding{{
+                 {TensorSlotName::INPUT, tensor_coord0},
+                 {TensorSlotName::WEIGHT, tensor_coord0},
+                 {TensorSlotName::OUTPUT, tensor_coord0},
+             }}}}}},
       {linear_operator_2.parallel_layer,
-       MappedOperatorTaskGroup{{{cpu1,
-                                 OperatorAtomicTaskShardBinding{{
-                                     {TensorSlotName::INPUT, tensor_coord0},
-                                     {TensorSlotName::WEIGHT, tensor_coord0},
-                                     {TensorSlotName::OUTPUT, tensor_coord0},
-                                 }}}}}},
+       GenericOperatorMappedTaskGroup{
+           {{cpu1,
+             GenericOperatorShardBinding{{
+                 {TensorSlotName::INPUT, tensor_coord0},
+                 {TensorSlotName::WEIGHT, tensor_coord0},
+                 {TensorSlotName::OUTPUT, tensor_coord0},
+             }}}}}},
   };
 
   TensorShape output_tensor_shape = TensorShape{
@@ -195,9 +196,9 @@ static E2ETrainingConfig create_e2e_test_case() {
   MappedParallelComputationGraph mpcg =
       mapped_pcg_from_pcg_and_mapped_op_task_groups(pcg, mapping);
 
-  MappedOperatorTaskGroup loss_mapping{
+  GenericOperatorMappedTaskGroup loss_mapping{
       {{cpu0,
-        OperatorAtomicTaskShardBinding{{
+        GenericOperatorShardBinding{{
             {TensorSlotName::INPUT, tensor_coord0},
             {TensorSlotName::LOGIT, tensor_coord0},
         }}}}};
@@ -325,11 +326,11 @@ MappedParallelComputationGraph
           /*mapped_op_task_groups=*/{
               {
                   inputs_layer.parallel_layer,
-                  MappedOperatorTaskGroup{
+                  GenericOperatorMappedTaskGroup{
                       {
                           {
                               mc0,
-                              OperatorAtomicTaskShardBinding{{
+                              GenericOperatorShardBinding{{
                                   {TensorSlotName::OUTPUT, tensor_coord0},
                               }},
                           },
@@ -338,11 +339,11 @@ MappedParallelComputationGraph
               },
               {
                   inputs_layer_2.parallel_layer,
-                  MappedOperatorTaskGroup{
+                  GenericOperatorMappedTaskGroup{
                       {
                           {
                               mc0,
-                              OperatorAtomicTaskShardBinding{{
+                              GenericOperatorShardBinding{{
                                   {TensorSlotName::OUTPUT, tensor_coord0},
                               }},
                           },
@@ -351,11 +352,11 @@ MappedParallelComputationGraph
               },
               {
                   add_operator_1.parallel_layer,
-                  MappedOperatorTaskGroup{
+                  GenericOperatorMappedTaskGroup{
                       {
                           {
                               mc0,
-                              OperatorAtomicTaskShardBinding{{
+                              GenericOperatorShardBinding{{
                                   {TensorSlotName::LHS_INPUT, tensor_coord0},
                                   {TensorSlotName::RHS_INPUT, tensor_coord0},
                                   {TensorSlotName::OUTPUT, tensor_coord0},
@@ -366,18 +367,18 @@ MappedParallelComputationGraph
               },
               {
                   repl_operator_1.parallel_layer,
-                  MappedOperatorTaskGroup{
+                  GenericOperatorMappedTaskGroup{
                       {
                           {
                               mc0,
-                              OperatorAtomicTaskShardBinding{{
+                              GenericOperatorShardBinding{{
                                   {TensorSlotName::INPUT, tensor_coord0},
                                   {TensorSlotName::OUTPUT, tensor_coord0},
                               }},
                           },
                           {
                               mc1,
-                              OperatorAtomicTaskShardBinding{{
+                              GenericOperatorShardBinding{{
                                   {TensorSlotName::INPUT, tensor_coord0},
                                   {TensorSlotName::OUTPUT, tensor_coord1},
                               }},
@@ -387,18 +388,18 @@ MappedParallelComputationGraph
               },
               {
                   relu_operator_1.parallel_layer,
-                  MappedOperatorTaskGroup{
+                  GenericOperatorMappedTaskGroup{
                       {
                           {
                               mc0,
-                              OperatorAtomicTaskShardBinding{{
+                              GenericOperatorShardBinding{{
                                   {TensorSlotName::INPUT, tensor_coord0},
                                   {TensorSlotName::OUTPUT, tensor_coord0},
                               }},
                           },
                           {
                               mc1,
-                              OperatorAtomicTaskShardBinding{{
+                              GenericOperatorShardBinding{{
                                   {TensorSlotName::INPUT, tensor_coord1},
                                   {TensorSlotName::OUTPUT, tensor_coord1},
                               }},

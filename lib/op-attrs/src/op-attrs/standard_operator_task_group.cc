@@ -1,6 +1,6 @@
 #include "op-attrs/standard_operator_task_group.h"
-#include "op-attrs/abstracted_operator_atomic_task_shard_binding.h"
-#include "op-attrs/operator_atomic_task_shard_binding.h"
+#include "op-attrs/generic_operator_shard_binding.h"
+#include "op-attrs/generic_operator_task_shard_binding.h"
 #include "op-attrs/operator_task_space.h"
 #include "op-attrs/parallel_tensor_dim_degrees.h"
 #include "op-attrs/parallel_tensor_space_coordinate.h"
@@ -17,12 +17,12 @@
 namespace FlexFlow {
 
 StandardOperatorTaskGroup::StandardOperatorTaskGroup(
-    std::set<AbstractedOperatorAtomicTaskShardBinding> const &shard_bindings)
+    std::set<GenericOperatorTaskShardBinding> const &shard_bindings)
     : bindings(shard_bindings) {
   std::set<TensorSlotName> slot_names = [&]() -> std::set<TensorSlotName> {
     std::vector<std::set<TensorSlotName>> binding_slot_sets = transform(
         vector_of(this->bindings),
-        [&](AbstractedOperatorAtomicTaskShardBinding const &s)
+        [&](GenericOperatorTaskShardBinding const &s)
             -> std::set<TensorSlotName> { return keys(s.tensor_coords); });
 
     return require_all_same1(binding_slot_sets);
@@ -31,16 +31,17 @@ StandardOperatorTaskGroup::StandardOperatorTaskGroup(
   auto coords_for_slot = [&](TensorSlotName const &slot_name)
       -> std::set<ParallelTensorSpaceCoordinate> {
     return transform(this->bindings,
-                     [&](AbstractedOperatorAtomicTaskShardBinding const &b)
+                     [&](GenericOperatorTaskShardBinding const &b)
                          -> ParallelTensorSpaceCoordinate {
                        return b.tensor_coords.at(slot_name);
                      });
   };
 
-  std::set<TaskSpaceCoordinate> task_space_coordinates =
-      transform(this->bindings,
-                [&](AbstractedOperatorAtomicTaskShardBinding const &b)
-                    -> TaskSpaceCoordinate { return b.task_coord; });
+  std::set<TaskSpaceCoordinate> task_space_coordinates = transform(
+      this->bindings,
+      [&](GenericOperatorTaskShardBinding const &b) -> TaskSpaceCoordinate {
+        return b.task_coord;
+      });
 
   ASSERT(task_space_coordinates.size() == shard_bindings.size());
   ASSERT(task_space_coord_set_is_orthotopic(task_space_coordinates));
@@ -83,22 +84,33 @@ bool StandardOperatorTaskGroup::operator>=(
   return this->tie() >= other.tie();
 }
 
-std::set<AbstractedOperatorAtomicTaskShardBinding> const &
+std::set<GenericOperatorTaskShardBinding> const &
     StandardOperatorTaskGroup::get_shard_bindings() const {
   return this->bindings;
 }
 
-std::tuple<std::set<AbstractedOperatorAtomicTaskShardBinding> const &>
+StandardOperatorShardSignatureInstance
+    StandardOperatorTaskGroup::get_shard_signature_instance() const {
+  return StandardOperatorShardSignatureInstance::from_binding_set(
+      transform(this->bindings,
+                [&](GenericOperatorTaskShardBinding const &b)
+                    -> GenericOperatorShardBinding {
+                  return GenericOperatorShardBinding{b.tensor_coords};
+                }));
+}
+
+std::tuple<std::set<GenericOperatorTaskShardBinding> const &>
     StandardOperatorTaskGroup::tie() const {
   return std::tie(this->bindings);
 }
 
 OperatorTaskSpace task_space_for_standard_operator_task_group(
     StandardOperatorTaskGroup const &task_group) {
-  std::set<TaskSpaceCoordinate> task_space_coords =
-      transform(task_group.get_shard_bindings(),
-                [&](AbstractedOperatorAtomicTaskShardBinding const &b)
-                    -> TaskSpaceCoordinate { return b.task_coord; });
+  std::set<TaskSpaceCoordinate> task_space_coords = transform(
+      task_group.get_shard_bindings(),
+      [&](GenericOperatorTaskShardBinding const &b) -> TaskSpaceCoordinate {
+        return b.task_coord;
+      });
 
   return assert_unwrap(
       strict_operator_task_space_for_coord_set(task_space_coords));
@@ -109,7 +121,7 @@ ParallelTensorDimDegrees
         StandardOperatorTaskGroup const &task_group, TensorSlotName slot_name) {
   std::set<ParallelTensorSpaceCoordinate> task_space_coords =
       transform(task_group.get_shard_bindings(),
-                [&](AbstractedOperatorAtomicTaskShardBinding const &b)
+                [&](GenericOperatorTaskShardBinding const &b)
                     -> ParallelTensorSpaceCoordinate {
                   return b.tensor_coords.at(slot_name);
                 });
@@ -118,16 +130,15 @@ ParallelTensorDimDegrees
       strict_parallel_tensor_dim_degrees_for_coord_set(task_space_coords));
 }
 
-ShardSignatureInstance
-    shard_signature_instance_from_standard_operator_task_group(
+GenericOperatorShardSignatureInstance
+    generic_operator_shard_signature_instance_from_standard_operator_task_group(
         StandardOperatorTaskGroup const &task_group) {
-  return ShardSignatureInstance{
-      transform(task_group.get_shard_bindings(),
-                [&](AbstractedOperatorAtomicTaskShardBinding const &b)
-                    -> OperatorAtomicTaskShardBinding {
-                  return operator_atomic_task_shard_binding_from_abstracted(b);
-                }),
-  };
+  return GenericOperatorShardSignatureInstance::from_binding_set(transform(
+      task_group.get_shard_bindings(),
+      [&](GenericOperatorTaskShardBinding const &b)
+          -> GenericOperatorShardBinding {
+        return generic_operator_mapped_shard_binding_from_task_shard_binding(b);
+      }));
 }
 
 OperatorSpaceToParallelTensorSpaceMapping
@@ -139,7 +150,7 @@ OperatorSpaceToParallelTensorSpaceMapping
           /*coord_mapping=*/
           bidict_from_unstructured_relation(transform(
               task_group.get_shard_bindings(),
-              [&](AbstractedOperatorAtomicTaskShardBinding const &b)
+              [&](GenericOperatorTaskShardBinding const &b)
                   -> std::pair<DimCoord<operator_task_space_dim_idx_t>,
                                DimCoord<parallel_tensor_dim_idx_t>> {
                 ParallelTensorSpaceCoordinate pt_coord =
@@ -177,7 +188,7 @@ ParallelTensorSpaceToParallelTensorSpaceMapping
           /*coord_mapping=*/
           bidict_from_unstructured_relation(transform(
               task_group.get_shard_bindings(),
-              [&](AbstractedOperatorAtomicTaskShardBinding const &b)
+              [&](GenericOperatorTaskShardBinding const &b)
                   -> std::pair<DimCoord<parallel_tensor_dim_idx_t>,
                                DimCoord<parallel_tensor_dim_idx_t>> {
                 ParallelTensorSpaceCoordinate left_pt_coord =
@@ -209,14 +220,15 @@ ParallelTensorSpaceToParallelTensorSpaceMapping
 
 StandardOperatorTaskGroup
     standard_operator_task_group_from_shard_signature_instance(
-        ShardSignatureInstance const &shard_signature_instance,
-        std::function<TaskSpaceCoordinate(OperatorAtomicTaskShardBinding const
-                                              &)> const &get_task_space_coord) {
+        GenericOperatorShardSignatureInstance const
+            &generic_operator_shard_signature_instance,
+        std::function<TaskSpaceCoordinate(
+            GenericOperatorShardBinding const &)> const &get_task_space_coord) {
   return StandardOperatorTaskGroup{
-      transform(shard_signature_instance.get_shard_bindings(),
-                [&](OperatorAtomicTaskShardBinding const &b)
-                    -> AbstractedOperatorAtomicTaskShardBinding {
-                  return AbstractedOperatorAtomicTaskShardBinding{
+      transform(generic_operator_shard_signature_instance.get_shard_bindings(),
+                [&](GenericOperatorShardBinding const &b)
+                    -> GenericOperatorTaskShardBinding {
+                  return GenericOperatorTaskShardBinding{
                       /*tensor_coords=*/b.tensor_coords,
                       /*task_coord=*/get_task_space_coord(b),
                   };
@@ -229,17 +241,16 @@ StandardOperatorTaskGroup restrict_standard_operator_task_group_to_slots(
     std::set<TensorSlotName> const &desired_slots) {
   return StandardOperatorTaskGroup{
       /*shard_bindings=*/
-      transform(
-          task_group.get_shard_bindings(),
-          [&](AbstractedOperatorAtomicTaskShardBinding const &b)
-              -> AbstractedOperatorAtomicTaskShardBinding {
-            return restrict_abstracted_operator_atomic_task_shard_binding_to_slots(
-                b, desired_slots);
-          }),
+      transform(task_group.get_shard_bindings(),
+                [&](GenericOperatorTaskShardBinding const &b)
+                    -> GenericOperatorTaskShardBinding {
+                  return restrict_generic_operator_task_shard_binding_to_slots(
+                      b, desired_slots);
+                }),
   };
 }
 
-OperatorAtomicTaskShardBinding
+GenericOperatorShardBinding
     standard_op_task_group_get_binding_for_task_space_coord(
         StandardOperatorTaskGroup const &task_group,
         TaskSpaceCoordinate const &task_coord) {
@@ -251,16 +262,17 @@ OperatorAtomicTaskShardBinding
         operator_task_space_contains_coord(task_group_task_space, task_coord));
   }
 
-  return get_only(
-      filtrans(task_group.get_shard_bindings(),
-               [&](AbstractedOperatorAtomicTaskShardBinding const &b)
-                   -> std::optional<OperatorAtomicTaskShardBinding> {
-                 if (b.task_coord == task_coord) {
-                   return operator_atomic_task_shard_binding_from_abstracted(b);
-                 } else {
-                   return std::nullopt;
-                 }
-               }));
+  return get_only(filtrans(
+      task_group.get_shard_bindings(),
+      [&](GenericOperatorTaskShardBinding const &b)
+          -> std::optional<GenericOperatorShardBinding> {
+        if (b.task_coord == task_coord) {
+          return generic_operator_mapped_shard_binding_from_task_shard_binding(
+              b);
+        } else {
+          return std::nullopt;
+        }
+      }));
 }
 
 } // namespace FlexFlow
@@ -286,8 +298,7 @@ using ::FlexFlow::StandardOperatorTaskGroup;
 StandardOperatorTaskGroup
     adl_serializer<StandardOperatorTaskGroup>::from_json(json const &j) {
   return StandardOperatorTaskGroup{
-      j.template get<
-          ::std::set<::FlexFlow::AbstractedOperatorAtomicTaskShardBinding>>(),
+      j.template get<::std::set<::FlexFlow::GenericOperatorTaskShardBinding>>(),
   };
 }
 

@@ -25,7 +25,7 @@ ParallelTensorShape input_get_output_parallel_shape(InputAttrs const &attrs) {
 StandardOperatorTaskGroup input_get_task_group(InputAttrs const &attrs) {
   return StandardOperatorTaskGroup{
       std::set{
-          AbstractedOperatorAtomicTaskShardBinding{
+          GenericOperatorTaskShardBinding{
               /*tensor_coords=*/std::map<TensorSlotName,
                                          ParallelTensorSpaceCoordinate>{
                   {

@@ -77,8 +77,8 @@ TEST_SUITE(FF_TEST_SUITE) {
         [&](ParallelTensorSpaceCoordinate const &input_coord,
             ParallelTensorSpaceCoordinate const &output_coord,
             TaskSpaceCoordinate const &task_coord)
-        -> AbstractedOperatorAtomicTaskShardBinding {
-      return AbstractedOperatorAtomicTaskShardBinding{
+        -> GenericOperatorTaskShardBinding {
+      return GenericOperatorTaskShardBinding{
           /*tensor_coords=*/std::map<TensorSlotName,
                                      ParallelTensorSpaceCoordinate>{
               {
@@ -100,8 +100,8 @@ TEST_SUITE(FF_TEST_SUITE) {
             ParallelTensorSpaceCoordinate const &output_coord,
             ParallelTensorSpaceCoordinate const &output2_coord,
             TaskSpaceCoordinate const &task_coord)
-        -> AbstractedOperatorAtomicTaskShardBinding {
-      return AbstractedOperatorAtomicTaskShardBinding{
+        -> GenericOperatorTaskShardBinding {
+      return GenericOperatorTaskShardBinding{
           /*tensor_coords=*/std::map<TensorSlotName,
                                      ParallelTensorSpaceCoordinate>{
               {
@@ -126,7 +126,7 @@ TEST_SUITE(FF_TEST_SUITE) {
     };
 
     SUBCASE("input ptensor space is not orthotopic") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<GenericOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_1d_task_coord(0)),
@@ -142,7 +142,7 @@ TEST_SUITE(FF_TEST_SUITE) {
     }
 
     SUBCASE("output ptensor space is not orthotopic") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<GenericOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_1d_task_coord(0)),
@@ -158,7 +158,7 @@ TEST_SUITE(FF_TEST_SUITE) {
     }
 
     SUBCASE("task space is not orthotopic") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<GenericOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_2d_task_coord(0, 0)),
@@ -174,7 +174,7 @@ TEST_SUITE(FF_TEST_SUITE) {
     }
 
     SUBCASE("coord relation is fully bi-unique") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<GenericOperatorTaskShardBinding> input = {
           four_slot_binding(make_1d_pt_coord(0, 0, 0),
                             make_2d_pt_coord(0, 0, 0, 0),
                             make_1d_pt_coord(0, 0, 0),
@@ -202,7 +202,7 @@ TEST_SUITE(FF_TEST_SUITE) {
     }
 
     SUBCASE("coord relation is like Repartition") {
-      std::set<AbstractedOperatorAtomicTaskShardBinding> input = {
+      std::set<GenericOperatorTaskShardBinding> input = {
           two_slot_binding(make_1d_pt_coord(0, 0, 0),
                            make_1d_pt_coord(0, 0, 0),
                            make_2d_task_coord(0, 0)),

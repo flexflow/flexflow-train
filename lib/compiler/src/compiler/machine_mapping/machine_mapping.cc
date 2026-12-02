@@ -23,7 +23,7 @@ MappedParallelComputationGraph
   ASSERT(mapped_layers == pcg_layers);
 
   auto mapping_for_layer =
-      [&](parallel_layer_guid_t l) -> MappedOperatorTaskGroup {
+      [&](parallel_layer_guid_t l) -> GenericOperatorMappedTaskGroup {
     ComputationGraphOpAttrs op_attrs = assert_unwrap(
         compgraph_op_attrs_from_pcg_op_attrs(pcg_get_op_attrs(pcg, l)));
 
@@ -33,11 +33,11 @@ MappedParallelComputationGraph
     ASSERT(contains_key(mapping.machine_views, l));
     MachineView machine_view = mapping.machine_views.at(l);
 
-    return mapped_operator_task_group_from_machine_view(
+    return generic_operator_mapped_task_group_from_machine_view(
         op_attrs, inputs_dim_degrees, machine_view);
   };
 
-  std::map<parallel_layer_guid_t, MappedOperatorTaskGroup>
+  std::map<parallel_layer_guid_t, GenericOperatorMappedTaskGroup>
       mapped_op_task_groups = generate_map(mapped_layers, mapping_for_layer);
 
   return mapped_pcg_from_pcg_and_mapped_op_task_groups(pcg,

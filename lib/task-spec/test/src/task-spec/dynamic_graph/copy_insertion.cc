@@ -1,7 +1,7 @@
 #include "task-spec/dynamic_graph/copy_insertion.h"
 #include "op-attrs/ops/element_unary.h"
 #include "op-attrs/tensor_slot_name.dtg.h"
-#include "pcg/mapped_parallel_computation_graph/mapped_operator_task_group.h"
+#include "pcg/mapped_parallel_computation_graph/generic_operator_mapped_task_group.h"
 #include "task-spec/dynamic_graph/dynamic_open_dataflow_graph.h"
 #include "task-spec/dynamic_graph/dynamic_task_type.dtg.h"
 #include "task-spec/dynamic_graph/dynamic_tensor_role.h"
@@ -103,8 +103,8 @@ static DynamicOpenDataflowGraph
       make_relu_attrs(),
   };
 
-  auto mk_node_mapping =
-      [](MappedOperatorTaskGroup const &op_task_group) -> DynamicNodeMapping {
+  auto mk_node_mapping = [](GenericOperatorMappedTaskGroup const &op_task_group)
+      -> DynamicNodeMapping {
     return DynamicNodeMapping{
         /*op_task_group=*/op_task_group,
         /*device_type=*/DeviceType::GPU,
@@ -126,21 +126,22 @@ static DynamicOpenDataflowGraph
   DynamicValueAttrs input_op_output =
       mk_value_attrs(123, TensorSlotName::OUTPUT, /*mapping=*/std::nullopt);
 
-  MappedOperatorTaskGroup input_node_mapping = MappedOperatorTaskGroup{
-      bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
-          {
-              input_device,
-              OperatorAtomicTaskShardBinding{
-                  std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
-                      {
-                          TensorSlotName::OUTPUT,
-                          mk_pt_coord(0_n),
+  GenericOperatorMappedTaskGroup input_node_mapping =
+      GenericOperatorMappedTaskGroup{
+          bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
+              {
+                  input_device,
+                  GenericOperatorShardBinding{
+                      std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
+                          {
+                              TensorSlotName::OUTPUT,
+                              mk_pt_coord(0_n),
+                          },
                       },
                   },
               },
           },
-      },
-  };
+      };
 
   DynamicNodeInvocation input_invocation = DynamicNodeInvocation{
       /*inputs=*/{},
@@ -187,8 +188,8 @@ static DynamicOpenDataflowGraph mk_single_input_into_relu_graph(
       make_relu_attrs(),
   };
 
-  auto mk_node_mapping =
-      [](MappedOperatorTaskGroup const &op_task_group) -> DynamicNodeMapping {
+  auto mk_node_mapping = [](GenericOperatorMappedTaskGroup const &op_task_group)
+      -> DynamicNodeMapping {
     return DynamicNodeMapping{
         /*op_task_group=*/op_task_group,
         /*device_type=*/DeviceType::GPU,
@@ -210,21 +211,22 @@ static DynamicOpenDataflowGraph mk_single_input_into_relu_graph(
   DynamicValueAttrs input_op_output =
       mk_value_attrs(123, TensorSlotName::OUTPUT, /*mapping=*/std::nullopt);
 
-  MappedOperatorTaskGroup input_node_mapping = MappedOperatorTaskGroup{
-      bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
-          {
-              input_device,
-              OperatorAtomicTaskShardBinding{
-                  std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
-                      {
-                          TensorSlotName::OUTPUT,
-                          mk_pt_coord(0_n),
+  GenericOperatorMappedTaskGroup input_node_mapping =
+      GenericOperatorMappedTaskGroup{
+          bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
+              {
+                  input_device,
+                  GenericOperatorShardBinding{
+                      std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
+                          {
+                              TensorSlotName::OUTPUT,
+                              mk_pt_coord(0_n),
+                          },
                       },
                   },
               },
           },
-      },
-  };
+      };
 
   DynamicNodeInvocation input_invocation = DynamicNodeInvocation{
       /*inputs=*/{},
@@ -245,25 +247,26 @@ static DynamicOpenDataflowGraph mk_single_input_into_relu_graph(
   DynamicValueAttrs relu1_op_output =
       mk_value_attrs(124, TensorSlotName::OUTPUT, /*mapping=*/std::nullopt);
 
-  MappedOperatorTaskGroup relu1_node_mapping = MappedOperatorTaskGroup{
-      bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
-          {
-              relu1_device,
-              OperatorAtomicTaskShardBinding{
-                  std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
-                      {
-                          TensorSlotName::INPUT,
-                          mk_pt_coord(0_n),
-                      },
-                      {
-                          TensorSlotName::OUTPUT,
-                          mk_pt_coord(0_n),
+  GenericOperatorMappedTaskGroup relu1_node_mapping =
+      GenericOperatorMappedTaskGroup{
+          bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
+              {
+                  relu1_device,
+                  GenericOperatorShardBinding{
+                      std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
+                          {
+                              TensorSlotName::INPUT,
+                              mk_pt_coord(0_n),
+                          },
+                          {
+                              TensorSlotName::OUTPUT,
+                              mk_pt_coord(0_n),
+                          },
                       },
                   },
               },
           },
-      },
-  };
+      };
 
   DynamicNodeInvocation relu1_invocation = DynamicNodeInvocation{
       /*inputs=*/{
@@ -327,8 +330,8 @@ static ExampleGraphTestCase
       make_relu_attrs(),
   };
 
-  auto mk_node_mapping =
-      [](MappedOperatorTaskGroup const &op_task_group) -> DynamicNodeMapping {
+  auto mk_node_mapping = [](GenericOperatorMappedTaskGroup const &op_task_group)
+      -> DynamicNodeMapping {
     return DynamicNodeMapping{
         /*op_task_group=*/op_task_group,
         /*device_type=*/DeviceType::GPU,
@@ -350,21 +353,22 @@ static ExampleGraphTestCase
   DynamicValueAttrs input_op_output =
       mk_value_attrs(123, TensorSlotName::OUTPUT, /*mapping=*/std::nullopt);
 
-  MappedOperatorTaskGroup input_node_mapping = MappedOperatorTaskGroup{
-      bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
-          {
-              input_device,
-              OperatorAtomicTaskShardBinding{
-                  std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
-                      {
-                          TensorSlotName::OUTPUT,
-                          mk_pt_coord(0_n),
+  GenericOperatorMappedTaskGroup input_node_mapping =
+      GenericOperatorMappedTaskGroup{
+          bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
+              {
+                  input_device,
+                  GenericOperatorShardBinding{
+                      std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
+                          {
+                              TensorSlotName::OUTPUT,
+                              mk_pt_coord(0_n),
+                          },
                       },
                   },
               },
           },
-      },
-  };
+      };
 
   DynamicNodeInvocation input_invocation = DynamicNodeInvocation{
       /*inputs=*/{},
@@ -385,25 +389,26 @@ static ExampleGraphTestCase
   DynamicValueAttrs relu1_op_output =
       mk_value_attrs(124, TensorSlotName::OUTPUT, /*mapping=*/std::nullopt);
 
-  MappedOperatorTaskGroup relu1_node_mapping = MappedOperatorTaskGroup{
-      bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
-          {
-              relu1_device,
-              OperatorAtomicTaskShardBinding{
-                  std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
-                      {
-                          TensorSlotName::INPUT,
-                          mk_pt_coord(0_n),
-                      },
-                      {
-                          TensorSlotName::OUTPUT,
-                          mk_pt_coord(0_n),
+  GenericOperatorMappedTaskGroup relu1_node_mapping =
+      GenericOperatorMappedTaskGroup{
+          bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
+              {
+                  relu1_device,
+                  GenericOperatorShardBinding{
+                      std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
+                          {
+                              TensorSlotName::INPUT,
+                              mk_pt_coord(0_n),
+                          },
+                          {
+                              TensorSlotName::OUTPUT,
+                              mk_pt_coord(0_n),
+                          },
                       },
                   },
               },
           },
-      },
-  };
+      };
 
   DynamicNodeInvocation relu1_invocation = DynamicNodeInvocation{
       /*inputs=*/{
@@ -429,40 +434,41 @@ static ExampleGraphTestCase
   DynamicValueAttrs replicate_op_output =
       mk_value_attrs(125, TensorSlotName::OUTPUT, /*mapping=*/std::nullopt);
 
-  MappedOperatorTaskGroup replicate_node_mapping = MappedOperatorTaskGroup{
-      bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
-          {
-              replicate_device1,
-              OperatorAtomicTaskShardBinding{
-                  std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
-                      {
-                          TensorSlotName::INPUT,
-                          mk_pt_coord(0_n),
+  GenericOperatorMappedTaskGroup replicate_node_mapping =
+      GenericOperatorMappedTaskGroup{
+          bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
+              {
+                  replicate_device1,
+                  GenericOperatorShardBinding{
+                      std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
+                          {
+                              TensorSlotName::INPUT,
+                              mk_pt_coord(0_n),
+                          },
+                          {
+                              TensorSlotName::OUTPUT,
+                              mk_pt_coord(0_n),
+                          },
                       },
-                      {
-                          TensorSlotName::OUTPUT,
-                          mk_pt_coord(0_n),
+                  },
+              },
+              {
+                  replicate_device2,
+                  GenericOperatorShardBinding{
+                      std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
+                          {
+                              TensorSlotName::INPUT,
+                              mk_pt_coord(0_n),
+                          },
+                          {
+                              TensorSlotName::OUTPUT,
+                              mk_pt_coord(1_n),
+                          },
                       },
                   },
               },
           },
-          {
-              replicate_device2,
-              OperatorAtomicTaskShardBinding{
-                  std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
-                      {
-                          TensorSlotName::INPUT,
-                          mk_pt_coord(0_n),
-                      },
-                      {
-                          TensorSlotName::OUTPUT,
-                          mk_pt_coord(1_n),
-                      },
-                  },
-              },
-          },
-      },
-  };
+      };
 
   DynamicNodeInvocation replicate_invocation = DynamicNodeInvocation{
       /*inputs=*/{
@@ -493,40 +499,41 @@ static ExampleGraphTestCase
   DynamicValueAttrs relu2_op_output =
       mk_value_attrs(126, TensorSlotName::OUTPUT, /*mapping=*/std::nullopt);
 
-  MappedOperatorTaskGroup relu2_node_mapping = MappedOperatorTaskGroup{
-      bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
-          {
-              relu2_device1,
-              OperatorAtomicTaskShardBinding{
-                  std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
-                      {
-                          TensorSlotName::INPUT,
-                          mk_pt_coord(0_n),
+  GenericOperatorMappedTaskGroup relu2_node_mapping =
+      GenericOperatorMappedTaskGroup{
+          bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
+              {
+                  relu2_device1,
+                  GenericOperatorShardBinding{
+                      std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
+                          {
+                              TensorSlotName::INPUT,
+                              mk_pt_coord(0_n),
+                          },
+                          {
+                              TensorSlotName::OUTPUT,
+                              mk_pt_coord(0_n),
+                          },
                       },
-                      {
-                          TensorSlotName::OUTPUT,
-                          mk_pt_coord(0_n),
+                  },
+              },
+              {
+                  relu2_device2,
+                  GenericOperatorShardBinding{
+                      std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
+                          {
+                              TensorSlotName::INPUT,
+                              mk_pt_coord(1_n),
+                          },
+                          {
+                              TensorSlotName::OUTPUT,
+                              mk_pt_coord(1_n),
+                          },
                       },
                   },
               },
           },
-          {
-              relu2_device2,
-              OperatorAtomicTaskShardBinding{
-                  std::map<TensorSlotName, ParallelTensorSpaceCoordinate>{
-                      {
-                          TensorSlotName::INPUT,
-                          mk_pt_coord(1_n),
-                      },
-                      {
-                          TensorSlotName::OUTPUT,
-                          mk_pt_coord(1_n),
-                      },
-                  },
-              },
-          },
-      },
-  };
+      };
 
   DynamicNodeInvocation relu2_invocation = DynamicNodeInvocation{
       /*inputs=*/{
@@ -1202,10 +1209,10 @@ TEST_SUITE(FF_TEST_SUITE) {
         };
       };
 
-      auto mk_binding = [&](nonnegative_int input_shard_idx,
-                            nonnegative_int output_shard_idx)
-          -> OperatorAtomicTaskShardBinding {
-        return OperatorAtomicTaskShardBinding{
+      auto mk_binding =
+          [&](nonnegative_int input_shard_idx,
+              nonnegative_int output_shard_idx) -> GenericOperatorShardBinding {
+        return GenericOperatorShardBinding{
             /*tensor_coords=*/std::map<TensorSlotName,
                                        ParallelTensorSpaceCoordinate>{
                 {
@@ -1243,8 +1250,8 @@ TEST_SUITE(FF_TEST_SUITE) {
 
       SUBCASE("inserts copy when necessary") {
         DynamicNodeMapping mapping1 = DynamicNodeMapping{
-            MappedOperatorTaskGroup{
-                bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
+            GenericOperatorMappedTaskGroup{
+                bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
                     {
                         mk_machine_coord(0_n),
                         mk_binding(0_n, 0_n),
@@ -1259,8 +1266,8 @@ TEST_SUITE(FF_TEST_SUITE) {
         };
 
         DynamicNodeMapping mapping2 = DynamicNodeMapping{
-            MappedOperatorTaskGroup{
-                bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
+            GenericOperatorMappedTaskGroup{
+                bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
                     {
                         mk_machine_coord(0_n),
                         mk_binding(0_n, 0_n),
@@ -1429,8 +1436,8 @@ TEST_SUITE(FF_TEST_SUITE) {
 
       SUBCASE("does not insert a copy when not necessary") {
         DynamicNodeMapping mapping1 = DynamicNodeMapping{
-            MappedOperatorTaskGroup{
-                bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
+            GenericOperatorMappedTaskGroup{
+                bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
                     {
                         mk_machine_coord(0_n),
                         mk_binding(0_n, 0_n),
@@ -1445,8 +1452,8 @@ TEST_SUITE(FF_TEST_SUITE) {
         };
 
         DynamicNodeMapping mapping2 = DynamicNodeMapping{
-            MappedOperatorTaskGroup{
-                bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
+            GenericOperatorMappedTaskGroup{
+                bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
                     {
                         mk_machine_coord(0_n),
                         mk_binding(0_n, 0_n),

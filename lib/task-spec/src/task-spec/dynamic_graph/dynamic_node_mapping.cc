@@ -5,7 +5,7 @@
 
 namespace FlexFlow {
 
-bidict<global_device_id_t, OperatorAtomicTaskShardBinding>
+bidict<global_device_id_t, GenericOperatorShardBinding>
     dynamic_node_mapping_get_shard_bindings(DynamicNodeMapping const &m) {
   return bidict_transform_keys(
       m.op_task_group.get_shard_bindings(),
@@ -17,10 +17,8 @@ bidict<global_device_id_t, OperatorAtomicTaskShardBinding>
       });
 }
 
-OperatorAtomicTaskShardBinding
-    dynamic_node_mapping_get_shard_binding_for_device(
-        DynamicNodeMapping const &mapping,
-        global_device_id_t const &device_id) {
+GenericOperatorShardBinding dynamic_node_mapping_get_shard_binding_for_device(
+    DynamicNodeMapping const &mapping, global_device_id_t const &device_id) {
   ASSERT(device_id.device_type == mapping.device_type);
 
   return mapping.op_task_group.get_shard_bindings().at_l(device_id.coord);

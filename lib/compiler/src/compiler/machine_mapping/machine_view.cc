@@ -186,8 +186,8 @@ MachineView
   return machine_view_from_strides_and_machine_spec_dimensions(coord, {}, {});
 }
 
-static OperatorAtomicTaskShardBinding
-    operator_atomic_task_shard_binding_from_machine_view(
+static GenericOperatorShardBinding
+    generic_operator_mapped_shard_binding_from_machine_view(
         ComputationGraphOpAttrs const &op_attrs,
         std::map<TensorSlotName, ParallelTensorDimDegrees> const
             &inputs_dim_degrees,
@@ -216,25 +216,26 @@ static OperatorAtomicTaskShardBinding
                 mappings.at(slot_name), task_space_coord, num_shard_dims);
           });
 
-  return OperatorAtomicTaskShardBinding{
+  return GenericOperatorShardBinding{
       /*tensor_coords=*/ptensor_coords,
   };
 }
 
-MappedOperatorTaskGroup mapped_operator_task_group_from_machine_view(
-    ComputationGraphOpAttrs const &op_attrs,
-    std::map<TensorSlotName, ParallelTensorDimDegrees> const
-        &inputs_dim_degrees,
-    MachineView const &machine_view) {
+GenericOperatorMappedTaskGroup
+    generic_operator_mapped_task_group_from_machine_view(
+        ComputationGraphOpAttrs const &op_attrs,
+        std::map<TensorSlotName, ParallelTensorDimDegrees> const
+            &inputs_dim_degrees,
+        MachineView const &machine_view) {
 
   OperatorTaskSpace op_task_space =
       get_operator_task_space(op_attrs, inputs_dim_degrees);
 
-  return MappedOperatorTaskGroup{
+  return GenericOperatorMappedTaskGroup{
       generate_bidict(
           get_machine_space_coordinates(op_task_space, machine_view),
           [&](MachineSpaceCoordinate const &machine_space_coord) {
-            return operator_atomic_task_shard_binding_from_machine_view(
+            return generic_operator_mapped_shard_binding_from_machine_view(
                 op_attrs,
                 inputs_dim_degrees,
                 machine_view,

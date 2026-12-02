@@ -1,6 +1,6 @@
 #include "task-spec/dynamic_graph/shard_expansion.h"
 #include "op-attrs/ops/element_unary.h"
-#include "pcg/mapped_parallel_computation_graph/mapped_operator_task_group.h"
+#include "pcg/mapped_parallel_computation_graph/generic_operator_mapped_task_group.h"
 #include "task-spec/dynamic_graph/copy_attrs.dtg.h"
 #include "task-spec/dynamic_graph/dynamic_copy_layer_guid_t.dtg.h"
 #include "task-spec/dynamic_graph/dynamic_node_mapping.h"
@@ -160,10 +160,10 @@ TEST_SUITE(FF_TEST_SUITE) {
       size_t replicate_layer_node_id = 13;
 
       DynamicNodeMapping node_mapping = DynamicNodeMapping{
-          /*op_task_group=*/MappedOperatorTaskGroup{{
+          /*op_task_group=*/GenericOperatorMappedTaskGroup{{
               {
                   device_0.coord,
-                  OperatorAtomicTaskShardBinding{{
+                  GenericOperatorShardBinding{{
                       {
                           TensorSlotName::INPUT,
                           mk_pt_coord(0_n),
@@ -176,7 +176,7 @@ TEST_SUITE(FF_TEST_SUITE) {
               },
               {
                   device_1.coord,
-                  OperatorAtomicTaskShardBinding{{
+                  GenericOperatorShardBinding{{
                       {
                           TensorSlotName::INPUT,
                           mk_pt_coord(0_n),
@@ -342,10 +342,10 @@ TEST_SUITE(FF_TEST_SUITE) {
       // apply_dynamic_node_invocation_sharding_info should just function
       // based on what it is given.
       DynamicNodeMapping node_mapping = DynamicNodeMapping{
-          /*op_task_group=*/MappedOperatorTaskGroup{{
+          /*op_task_group=*/GenericOperatorMappedTaskGroup{{
               {
                   device_0.coord,
-                  OperatorAtomicTaskShardBinding{{
+                  GenericOperatorShardBinding{{
                       {
                           TensorSlotName::INPUT,
                           mk_pt_coord(0_n),
@@ -362,7 +362,7 @@ TEST_SUITE(FF_TEST_SUITE) {
               },
               {
                   device_1.coord,
-                  OperatorAtomicTaskShardBinding{{
+                  GenericOperatorShardBinding{{
                       {
                           TensorSlotName::INPUT,
                           mk_pt_coord(1_n),
@@ -552,8 +552,8 @@ TEST_SUITE(FF_TEST_SUITE) {
                                   ParallelTensorSpaceCoordinate const &c2,
                                   ParallelTensorSpaceCoordinate const &c3,
                                   ParallelTensorSpaceCoordinate const &c4)
-          -> OperatorAtomicTaskShardBinding {
-        return OperatorAtomicTaskShardBinding{
+          -> GenericOperatorShardBinding {
+        return GenericOperatorShardBinding{
             /*tensor_coords=*/{
                 {
                     TensorSlotName::INPUT,
@@ -632,8 +632,8 @@ TEST_SUITE(FF_TEST_SUITE) {
       };
 
       DynamicNodeMapping node_mapping = DynamicNodeMapping{
-          MappedOperatorTaskGroup{
-              bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
+          GenericOperatorMappedTaskGroup{
+              bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
                   {
                       dev1.coord,
                       mk_shard_binding(mc1_input_coord,
@@ -834,8 +834,8 @@ TEST_SUITE(FF_TEST_SUITE) {
 
       auto mk_shard_binding = [&](ParallelTensorSpaceCoordinate const &c1,
                                   ParallelTensorSpaceCoordinate const &c2)
-          -> OperatorAtomicTaskShardBinding {
-        return OperatorAtomicTaskShardBinding{
+          -> GenericOperatorShardBinding {
+        return GenericOperatorShardBinding{
             /*tensor_coords=*/{
                 {
                     TensorSlotName::INPUT,
@@ -850,8 +850,8 @@ TEST_SUITE(FF_TEST_SUITE) {
       };
 
       DynamicNodeMapping node_mapping = DynamicNodeMapping{
-          /*op_task_group=*/MappedOperatorTaskGroup{
-              bidict<MachineSpaceCoordinate, OperatorAtomicTaskShardBinding>{
+          /*op_task_group=*/GenericOperatorMappedTaskGroup{
+              bidict<MachineSpaceCoordinate, GenericOperatorShardBinding>{
                   {
                       dev1.coord,
                       mk_shard_binding(pt1, pt1),

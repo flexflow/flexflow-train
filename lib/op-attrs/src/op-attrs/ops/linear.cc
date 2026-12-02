@@ -304,7 +304,7 @@ StandardOperatorTaskGroup
       transform(
           get_parallel_tensor_space_coordinates(input_degrees),
           [&](ParallelTensorSpaceCoordinate const &input_coord)
-              -> AbstractedOperatorAtomicTaskShardBinding {
+              -> GenericOperatorTaskShardBinding {
             num_ptensor_shard_dims_t input_num_shard_dims =
                 get_ptensor_dim_degrees_num_shard_dims(input_degrees);
 
@@ -361,7 +361,7 @@ StandardOperatorTaskGroup
                     /*discard_copy_degree=*/output_discard_copy_component,
                     /*shard_coords=*/output_shard_components);
 
-            return AbstractedOperatorAtomicTaskShardBinding{
+            return GenericOperatorTaskShardBinding{
                 /*tensor_corods=*/{
                     {
                         TensorSlotName::INPUT,

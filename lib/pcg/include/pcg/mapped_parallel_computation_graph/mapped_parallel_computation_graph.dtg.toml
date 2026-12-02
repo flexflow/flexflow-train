@@ -4,7 +4,7 @@ type = "struct"
 features = []
 
 includes = [
-  "pcg/mapped_parallel_computation_graph/mapped_operator_task_group.h",
+  "pcg/mapped_parallel_computation_graph/generic_operator_mapped_task_group.h",
   "pcg/parallel_computation_graph/parallel_computation_graph.h",
   "pcg/mapped_parallel_computation_graph/mapped_parallel_layer_attrs.dtg.h",
   "<map>",

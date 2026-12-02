@@ -95,8 +95,8 @@ StandardOperatorTaskGroup element_binary_get_task_group(
   return StandardOperatorTaskGroup{
       transform(get_parallel_tensor_space_coordinates(output_degrees),
                 [&](ParallelTensorSpaceCoordinate const &coord)
-                    -> AbstractedOperatorAtomicTaskShardBinding {
-                  return AbstractedOperatorAtomicTaskShardBinding{
+                    -> GenericOperatorTaskShardBinding {
+                  return GenericOperatorTaskShardBinding{
                       /*tensor_corods=*/{
                           {
                               TensorSlotName::LHS_INPUT,

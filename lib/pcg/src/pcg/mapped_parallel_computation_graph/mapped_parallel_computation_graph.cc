@@ -1,6 +1,6 @@
 #include "pcg/mapped_parallel_computation_graph/mapped_parallel_computation_graph.h"
 #include "op-attrs/pcg_operator_attrs.h"
-#include "pcg/mapped_parallel_computation_graph/mapped_operator_task_group.h"
+#include "pcg/mapped_parallel_computation_graph/generic_operator_mapped_task_group.h"
 #include "pcg/mapped_parallel_computation_graph/mapped_parallel_layer_attrs.h"
 #include "pcg/mapped_parallel_computation_graph/mapped_parallel_layer_invocation_info.h"
 #include "pcg/parallel_computation_graph/parallel_computation_graph.h"
@@ -28,7 +28,7 @@ std::set<MappedParallelLayerInvocationInfo>
     mpcg_get_invocation_set(MappedParallelComputationGraph const &mpcg) {
   auto mk_mapped_invocation = [&](ParallelLayerInvocationInfo const &invocation)
       -> MappedParallelLayerInvocationInfo {
-    MappedOperatorTaskGroup mapping =
+    GenericOperatorMappedTaskGroup mapping =
         mpcg_get_mapping_for_layer(mpcg, invocation.layer_info.guid);
 
     return mapped_parallel_layer_invocation_info_from_pcg_invocation_and_mapping(
@@ -40,7 +40,7 @@ std::set<MappedParallelLayerInvocationInfo>
   return transform(pcg_get_invocation_info_set(pcg), mk_mapped_invocation);
 }
 
-MappedOperatorTaskGroup
+GenericOperatorMappedTaskGroup
     mpcg_get_mapping_for_layer(MappedParallelComputationGraph const &mpcg,
                                parallel_layer_guid_t l) {
   MappedParallelLayerAttrs layer_attrs = mpcg.raw_graph.at(l.raw_graph_node);
@@ -125,10 +125,10 @@ std::set<parallel_tensor_use_t>
 
 MappedParallelComputationGraph mapped_pcg_from_pcg_and_mapped_op_task_groups(
     ParallelComputationGraph const &pcg,
-    std::map<parallel_layer_guid_t, MappedOperatorTaskGroup> const
+    std::map<parallel_layer_guid_t, GenericOperatorMappedTaskGroup> const
         &mapped_op_task_groups) {
   auto mapping_for_layer =
-      [&](parallel_layer_guid_t l) -> MappedOperatorTaskGroup {
+      [&](parallel_layer_guid_t l) -> GenericOperatorMappedTaskGroup {
     OperatorType op_type = pcg_op_attrs_get_op_type(pcg_get_op_attrs(pcg, l));
 
     return mapped_op_task_groups.at(l);
@@ -142,7 +142,8 @@ MappedParallelComputationGraph mapped_pcg_from_pcg_and_mapped_op_task_groups(
 
   auto slot_names_for_layer_mapping =
       [&](parallel_layer_guid_t l) -> std::set<TensorSlotName> {
-    return get_slot_names_for_task_group(mapping_for_layer(l));
+    return get_slot_names_for_generic_operator_mapped_task_group(
+        mapping_for_layer(l));
   };
 
   require_all_of(pcg_get_parallel_layers(pcg),
@@ -223,7 +224,8 @@ std::string mapped_pcg_as_dot(MappedParallelComputationGraph const &mpcg) {
       result["Name"] = a.name.value();
     }
 
-    result["Mapping"] = mapped_operator_task_group_as_dot_json(a.mapping);
+    result["Mapping"] =
+        generic_operator_mapped_task_group_as_dot_json(a.mapping);
 
     return result;
   };
