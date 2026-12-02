@@ -49,10 +49,39 @@ std::optional<ParallelOpAttrs>
       [&](ReplicateAttrs const &attrs) -> std::optional<ParallelOpAttrs> {
         return ParallelOpAttrs{attrs};
       },
-      [](auto const &attrs) -> std::optional<ParallelOpAttrs> {
+      [](auto const &) -> std::optional<ParallelOpAttrs> {
         return std::nullopt;
       },
   });
+}
+
+std::variant<ExpansiveParallelOpAttrs, ContractiveParallelOpAttrs>
+    parallel_op_attrs_as_expansive_or_contractive(
+        ParallelOpAttrs const &attrs) {
+  return attrs.visit<
+      std::variant<ExpansiveParallelOpAttrs, ContractiveParallelOpAttrs>>(
+      overload{
+          [&](CombineAttrs const &attrs)
+              -> std::variant<ExpansiveParallelOpAttrs,
+                              ContractiveParallelOpAttrs> {
+            return ContractiveParallelOpAttrs{attrs};
+          },
+          [&](ReductionAttrs const &attrs)
+              -> std::variant<ExpansiveParallelOpAttrs,
+                              ContractiveParallelOpAttrs> {
+            return ContractiveParallelOpAttrs{attrs};
+          },
+          [&](RepartitionAttrs const &attrs)
+              -> std::variant<ExpansiveParallelOpAttrs,
+                              ContractiveParallelOpAttrs> {
+            return ExpansiveParallelOpAttrs{attrs};
+          },
+          [&](ReplicateAttrs const &attrs)
+              -> std::variant<ExpansiveParallelOpAttrs,
+                              ContractiveParallelOpAttrs> {
+            return ExpansiveParallelOpAttrs{attrs};
+          },
+      });
 }
 
 } // namespace FlexFlow
