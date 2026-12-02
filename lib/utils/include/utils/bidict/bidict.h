@@ -81,7 +81,8 @@ struct bidict {
   }
 
   void equate(L const &l, R const &r) {
-    ASSERT(this->contains_l(l) == this->contains_r(r));
+    ASSERT(this->contains_l(l) == this->contains_r(r),
+           fmt::format("Detected conflicting binding: l={}, r={}", l, r));
 
     if (this->contains_l(l)) {
       ASSERT(this->at_l(l) == r);
