@@ -1,8 +1,11 @@
 #include "op-attrs/parallel_tensor_shape.h"
 #include "op-attrs/ff_ordered/ff_ordered_enumerate.h"
+#include "op-attrs/parallel_tensor_dim_degrees.h"
+#include "op-attrs/parallel_tensor_dim_idx_t.h"
 #include "op-attrs/parallel_tensor_dims.h"
 #include "op-attrs/tensor_dims.h"
 #include "utils/containers/extend.h"
+#include "utils/containers/map_values2.h"
 #include "utils/containers/product.h"
 #include "utils/containers/range.h"
 #include "utils/containers/transform.h"
@@ -104,6 +107,30 @@ TensorShape require_not_parallel(ParallelTensorShape const &s) {
          s);
 
   return get_reduced_shape(s);
+}
+
+ParallelTensorShape parallel_tensor_shape_from_dim_degrees_and_piece_shape(
+    ParallelTensorDimDegrees const &dim_degrees,
+    TensorShape const &piece_shape) {
+  TensorShape reduced_shape = TensorShape{
+      tensor_dims_from_map(map_values2(
+          map_for_tensor_dims(piece_shape.dims),
+          [&](ff_dim_t dim_idx, positive_int dim_size) -> positive_int {
+            positive_int degree = get_degree_for_parallel_tensor_dim_idx(
+                dim_degrees, shard_dim_idx(dim_idx));
+            return dim_size * degree;
+          })),
+      /*data_type=*/piece_shape.data_type,
+  };
+
+  return parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+      dim_degrees, reduced_shape);
+}
+
+ParallelTensorShape parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+    ParallelTensorDimDegrees const &dim_degrees,
+    TensorShape const &reduced_shape) {
+  return lift_shape_to_parallel_with_degrees(reduced_shape, dim_degrees);
 }
 
 TensorShape get_piece_shape(ParallelTensorShape const &s) {

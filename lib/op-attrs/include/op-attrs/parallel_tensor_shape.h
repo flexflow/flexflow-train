@@ -35,6 +35,14 @@ ParallelTensorShape
     lift_shape_to_parallel_with_degrees(TensorShape const &,
                                         ParallelTensorDimDegrees const &);
 
+ParallelTensorShape parallel_tensor_shape_from_dim_degrees_and_piece_shape(
+    ParallelTensorDimDegrees const &dim_degrees,
+    TensorShape const &piece_shape);
+
+ParallelTensorShape parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+    ParallelTensorDimDegrees const &dim_degrees,
+    TensorShape const &reduced_shape);
+
 TensorShape get_piece_shape(ParallelTensorShape const &);
 num_bytes_t get_piece_size_in_bytes(ParallelTensorShape const &);
 
