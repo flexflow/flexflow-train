@@ -13,8 +13,8 @@ features = [
 docstring = """\
 @brief Index type for the dimensions of @ref ParallelTensorDimDegrees.
 
-@ref parallel_tensor_dim_idx_t is to @ref ParallelTensorDimDegrees as 
-@ref operator_task_space_dim_idx_t is to @ref OperatorTaskSpace as 
+@ref parallel_tensor_dim_idx_t is to @ref ParallelTensorDimDegrees as
+@ref operator_task_space_dim_idx_t is to @ref OperatorTaskSpace as
 @ref MachineSpecificationDimension is to @ref MachineComputeSpecification.
 """
 
