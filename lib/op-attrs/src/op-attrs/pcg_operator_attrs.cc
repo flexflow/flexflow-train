@@ -36,4 +36,29 @@ PCGOperatorAttrs pcg_op_attrs_from_compgraph_op_attrs(
   });
 }
 
+std::variant<ComputationGraphOpAttrs, ParallelOpAttrs>
+    pcg_operator_attrs_as_standard_or_parallel(PCGOperatorAttrs const &attrs) {
+  return attrs.visit<std::variant<ComputationGraphOpAttrs, ParallelOpAttrs>>(
+      overload{[&](RepartitionAttrs const &repartition_attrs)
+                   -> std::variant<ComputationGraphOpAttrs, ParallelOpAttrs> {
+                 return ParallelOpAttrs{repartition_attrs};
+               },
+               [&](CombineAttrs const &combine_attrs)
+                   -> std::variant<ComputationGraphOpAttrs, ParallelOpAttrs> {
+                 return ParallelOpAttrs{combine_attrs};
+               },
+               [&](ReplicateAttrs const &replicate_attrs)
+                   -> std::variant<ComputationGraphOpAttrs, ParallelOpAttrs> {
+                 return ParallelOpAttrs{replicate_attrs};
+               },
+               [&](ReductionAttrs const &reduction_attrs)
+                   -> std::variant<ComputationGraphOpAttrs, ParallelOpAttrs> {
+                 return ParallelOpAttrs{reduction_attrs};
+               },
+               [&](auto const &standard_op_attrs)
+                   -> std::variant<ComputationGraphOpAttrs, ParallelOpAttrs> {
+                 return ComputationGraphOpAttrs{standard_op_attrs};
+               }});
+}
+
 } // namespace FlexFlow

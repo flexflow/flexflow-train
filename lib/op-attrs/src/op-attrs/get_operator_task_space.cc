@@ -1,5 +1,5 @@
 #include "op-attrs/get_operator_task_space.h"
-#include "op-attrs/get_standard_operator_task_group.h"
+#include "op-attrs/get_operator_task_group.h"
 #include "op-attrs/standard_operator_task_group.h"
 
 namespace FlexFlow {

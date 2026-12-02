@@ -7,6 +7,7 @@
 #include "op-attrs/parallel_tensor_shape.h"
 #include "op-attrs/pcg_operator_attrs.h"
 #include "op-attrs/shape_inference.h"
+#include "op-attrs/standard_operator_shard_signature_instance.h"
 #include "utils/containers/all_of.h"
 #include "utils/containers/binary_merge_disjoint_maps.h"
 #include "utils/containers/generate_map.h"
@@ -46,8 +47,8 @@ bool shard_signature_instance_is_valid(
         return get_parallel_degrees(shape);
       });
 
-  GenericOperatorShardSignatureInstance shard_signature_instance =
-      get_shard_signature_instance(attrs, input_degrees);
+  StandardOperatorShardSignatureInstance shard_signature_instance =
+      get_standard_operator_shard_signature_instance(attrs, input_degrees);
 
   {
     // TODO(@lockshaw): add additional checks for output shapes
@@ -64,7 +65,7 @@ bool shard_signature_instance_is_valid(
         incoming_degrees_according_to_signature = generate_map(
             incoming_slot_names,
             [&](TensorSlotName slot_name) -> ParallelTensorDimDegrees {
-              return generic_operator_shard_signature_instance_parallel_tensor_space_for_slot(
+              return parallel_tensor_space_for_standard_operator_shard_signature_instance_and_slot(
                   shard_signature_instance, slot_name);
             });
 

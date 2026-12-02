@@ -1,6 +1,6 @@
 #include "op-attrs/get_operator_space_to_parallel_tensor_space_mappings.h"
 #include "op-attrs/get_incoming_tensor_roles.h"
-#include "op-attrs/get_standard_operator_task_group.h"
+#include "op-attrs/get_operator_task_group.h"
 #include "op-attrs/get_tensor_roles.h"
 #include "op-attrs/incoming_tensor_role.h"
 #include "op-attrs/ops/element_binary.h"
