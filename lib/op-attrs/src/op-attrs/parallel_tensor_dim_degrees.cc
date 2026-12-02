@@ -129,6 +129,20 @@ std::map<parallel_tensor_dim_idx_t, positive_int>
       }));
 }
 
+ParallelTensorDimDegrees parallel_tensor_dim_degrees_from_degree_map(
+    std::map<parallel_tensor_dim_idx_t, positive_int> const &m) {
+  return ParallelTensorDimDegrees{
+      /*sum_degree=*/SumDegree{m.at(sum_dim_idx())},
+      /*discard_copy_degree=*/DiscardCopyDegree{m.at(discard_copy_dim_idx())},
+      /*shard_degrees=*/
+      ff_ordered_from_map(filtermap_keys(
+          m,
+          [&](parallel_tensor_dim_idx_t dim_idx) -> std::optional<ff_dim_t> {
+            return dim_idx.try_require_shard_dim();
+          })),
+  };
+}
+
 ParallelTensorDimDegrees parallel_dim_degrees_filter_shard_dims(
     ParallelTensorDimDegrees const &d, std::function<bool(ff_dim_t)> const &f) {
 

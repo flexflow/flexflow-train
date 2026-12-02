@@ -36,6 +36,9 @@ positive_int get_degree_for_relative_ff_dim_t(ParallelTensorDimDegrees const &,
 std::map<parallel_tensor_dim_idx_t, positive_int>
     get_parallel_tensor_degree_map(ParallelTensorDimDegrees const &);
 
+ParallelTensorDimDegrees parallel_tensor_dim_degrees_from_degree_map(
+    std::map<parallel_tensor_dim_idx_t, positive_int> const &);
+
 ParallelTensorDimDegrees parallel_dim_degrees_filter_shard_dims(
     ParallelTensorDimDegrees const &, std::function<bool(ff_dim_t)> const &);
 
