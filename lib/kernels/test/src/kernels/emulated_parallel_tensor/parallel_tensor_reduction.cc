@@ -64,9 +64,8 @@ TEST_SUITE(FF_TEST_SUITE) {
   TEST_CASE("perform_parallel_tensor_reduction") {
     Allocator cpu_allocator = create_local_cpu_memory_allocator();
 
-    EmulatedParallelTensor input = EmulatedParallelTensor{
-        /*shards=*/std::map<ParallelTensorSpaceCoordinate,
-                            GenericTensorAccessorR>{
+    EmulatedParallelTensor input = EmulatedParallelTensor::from_piece_map(
+        std::map<ParallelTensorSpaceCoordinate, GenericTensorAccessorR>{
             {
                 mk_coord(0, 0, 0, 0),
                 mk_shard1(cpu_allocator),
@@ -83,8 +82,7 @@ TEST_SUITE(FF_TEST_SUITE) {
                 mk_coord(1, 0, 1, 0),
                 mk_shard4(cpu_allocator),
             },
-        },
-    };
+        });
 
     EmulatedParallelTensor result =
         perform_parallel_tensor_reduction(input, cpu_allocator);
@@ -105,9 +103,8 @@ TEST_SUITE(FF_TEST_SUITE) {
             },
             cpu_allocator);
 
-    EmulatedParallelTensor correct = EmulatedParallelTensor{
-        /*shards=*/std::map<ParallelTensorSpaceCoordinate,
-                            GenericTensorAccessorR>{
+    EmulatedParallelTensor correct = EmulatedParallelTensor::from_piece_map(
+        std::map<ParallelTensorSpaceCoordinate, GenericTensorAccessorR>{
             {
                 mk_coord(0, 0, 0, 0),
                 correct_shard1,
@@ -116,8 +113,7 @@ TEST_SUITE(FF_TEST_SUITE) {
                 mk_coord(0, 0, 1, 0),
                 correct_shard2,
             },
-        },
-    };
+        });
 
     CHECK(emulated_parallel_tensors_are_equal(result, correct));
   }
@@ -131,9 +127,8 @@ TEST_SUITE(FF_TEST_SUITE) {
     GenericTensorAccessorR shard4 = mk_shard4(cpu_allocator);
 
     SUBCASE("are actually copies") {
-      EmulatedParallelTensor input = EmulatedParallelTensor{
-          /*shards=*/std::map<ParallelTensorSpaceCoordinate,
-                              GenericTensorAccessorR>{
+      EmulatedParallelTensor input = EmulatedParallelTensor::from_piece_map(
+          std::map<ParallelTensorSpaceCoordinate, GenericTensorAccessorR>{
               {
                   mk_coord(0, 0, 0, 0),
                   shard1,
@@ -150,15 +145,13 @@ TEST_SUITE(FF_TEST_SUITE) {
                   mk_coord(0, 1, 1, 0),
                   shard2,
               },
-          },
-      };
+          });
 
       EmulatedParallelTensor result =
           perform_parallel_tensor_discard_copy(input);
 
-      EmulatedParallelTensor correct = EmulatedParallelTensor{
-          /*shards=*/std::map<ParallelTensorSpaceCoordinate,
-                              GenericTensorAccessorR>{
+      EmulatedParallelTensor correct = EmulatedParallelTensor::from_piece_map(
+          std::map<ParallelTensorSpaceCoordinate, GenericTensorAccessorR>{
               {
                   mk_coord(0, 0, 0, 0),
                   shard1,
@@ -167,8 +160,7 @@ TEST_SUITE(FF_TEST_SUITE) {
                   mk_coord(0, 0, 1, 0),
                   shard2,
               },
-          },
-      };
+          });
 
       CHECK_MESSAGE(
           emulated_parallel_tensors_are_equal(result, correct),
@@ -176,9 +168,8 @@ TEST_SUITE(FF_TEST_SUITE) {
     }
 
     SUBCASE("are not actually copies") {
-      EmulatedParallelTensor input = EmulatedParallelTensor{
-          /*shards=*/std::map<ParallelTensorSpaceCoordinate,
-                              GenericTensorAccessorR>{
+      EmulatedParallelTensor input = EmulatedParallelTensor::from_piece_map(
+          std::map<ParallelTensorSpaceCoordinate, GenericTensorAccessorR>{
               {
                   mk_coord(0, 0, 0, 0),
                   shard1,
@@ -195,8 +186,7 @@ TEST_SUITE(FF_TEST_SUITE) {
                   mk_coord(0, 1, 1, 0),
                   shard2,
               },
-          },
-      };
+          });
 
       CHECK_THROWS(perform_parallel_tensor_discard_copy(input));
     }
@@ -205,9 +195,8 @@ TEST_SUITE(FF_TEST_SUITE) {
   TEST_CASE("perform_parallel_tensor_combination") {
     Allocator cpu_allocator = create_local_cpu_memory_allocator();
 
-    EmulatedParallelTensor input = EmulatedParallelTensor{
-        /*shards=*/std::map<ParallelTensorSpaceCoordinate,
-                            GenericTensorAccessorR>{
+    EmulatedParallelTensor input = EmulatedParallelTensor::from_piece_map(
+        std::map<ParallelTensorSpaceCoordinate, GenericTensorAccessorR>{
             {
                 mk_coord(0, 0, 0, 0),
                 mk_shard1(cpu_allocator),
@@ -224,8 +213,7 @@ TEST_SUITE(FF_TEST_SUITE) {
                 mk_coord(0, 0, 1, 1),
                 mk_shard4(cpu_allocator),
             },
-        },
-    };
+        });
 
     SUBCASE("combine in dim 1") {
       EmulatedParallelTensor result = perform_parallel_tensor_combination(
@@ -247,9 +235,8 @@ TEST_SUITE(FF_TEST_SUITE) {
               },
               cpu_allocator);
 
-      EmulatedParallelTensor correct = EmulatedParallelTensor{
-          /*shards=*/std::map<ParallelTensorSpaceCoordinate,
-                              GenericTensorAccessorR>{
+      EmulatedParallelTensor correct = EmulatedParallelTensor::from_piece_map(
+          std::map<ParallelTensorSpaceCoordinate, GenericTensorAccessorR>{
               {
                   mk_coord(0, 0, 0, 0),
                   correct_shard1,
@@ -258,8 +245,7 @@ TEST_SUITE(FF_TEST_SUITE) {
                   mk_coord(0, 0, 1, 0),
                   correct_shard2,
               },
-          },
-      };
+          });
 
       CHECK(emulated_parallel_tensors_are_equal(result, correct));
     }
@@ -288,9 +274,8 @@ TEST_SUITE(FF_TEST_SUITE) {
               },
               cpu_allocator);
 
-      EmulatedParallelTensor correct = EmulatedParallelTensor{
-          /*shards=*/std::map<ParallelTensorSpaceCoordinate,
-                              GenericTensorAccessorR>{
+      EmulatedParallelTensor correct = EmulatedParallelTensor::from_piece_map(
+          std::map<ParallelTensorSpaceCoordinate, GenericTensorAccessorR>{
               {
                   mk_coord(0, 0, 0, 0),
                   correct_shard1,
@@ -299,8 +284,7 @@ TEST_SUITE(FF_TEST_SUITE) {
                   mk_coord(0, 0, 0, 1),
                   correct_shard2,
               },
-          },
-      };
+          });
 
       CHECK(emulated_parallel_tensors_are_equal(result, correct));
     }
@@ -309,9 +293,8 @@ TEST_SUITE(FF_TEST_SUITE) {
   TEST_CASE("unparallelize_parallel_tensor") {
     Allocator cpu_allocator = create_local_cpu_memory_allocator();
 
-    EmulatedParallelTensor input = EmulatedParallelTensor{
-        /*shards=*/std::map<ParallelTensorSpaceCoordinate,
-                            GenericTensorAccessorR>{
+    EmulatedParallelTensor input = EmulatedParallelTensor::from_piece_map(
+        std::map<ParallelTensorSpaceCoordinate, GenericTensorAccessorR>{
             {
                 mk_coord(0, 0, 0, 0),
                 mk_shard1(cpu_allocator),
@@ -344,8 +327,7 @@ TEST_SUITE(FF_TEST_SUITE) {
                 mk_coord(1, 1, 0, 1),
                 mk_shard4(cpu_allocator),
             },
-        },
-    };
+        });
 
     GenericTensorAccessorR result =
         unparallelize_parallel_tensor(input, cpu_allocator);

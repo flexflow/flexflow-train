@@ -3,7 +3,7 @@
 
 #include "kernels/accessor.h"
 #include "kernels/allocation.h"
-#include "kernels/emulated_parallel_tensor/emulated_parallel_tensor.dtg.h"
+#include "kernels/emulated_parallel_tensor/emulated_parallel_tensor.h"
 #include "op-attrs/ff_dim_t.dtg.h"
 #include "op-attrs/generic_operator_shard_binding.dtg.h"
 #include "op-attrs/tensor_slot_name.dtg.h"

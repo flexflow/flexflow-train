@@ -32,7 +32,7 @@ static std::map<TensorSlotName, GenericTensorAccessorR> get_inputs_for_binding(
                             binding.tensor_coords.at(slot_name);
                         EmulatedParallelTensor t = inputs.at(slot_name);
 
-                        return t.shards.at(ptensor_coord);
+                        return t.at(ptensor_coord);
                       });
 }
 
@@ -54,19 +54,14 @@ static EmulatedParallelTensor reconstruct_parallel_tensor_for_slot(
              std::map<TensorSlotName, GenericTensorAccessorR>> const
         &raw_outputs_for_bindings,
     TensorSlotName slot_name) {
-  return EmulatedParallelTensor{
-      /*shards=*/
-      map_keys_and_values(
-          raw_outputs_for_bindings,
-          [&](GenericOperatorShardBinding const &b)
-              -> ParallelTensorSpaceCoordinate {
-            return b.tensor_coords.at(slot_name);
-          },
-          [&](std::map<TensorSlotName, GenericTensorAccessorR> const
-                  &raw_outputs) -> GenericTensorAccessorR {
-            return raw_outputs.at(slot_name);
-          }),
-  };
+  return EmulatedParallelTensor::from_piece_map(map_keys_and_values(
+      raw_outputs_for_bindings,
+      [&](GenericOperatorShardBinding const &b)
+          -> ParallelTensorSpaceCoordinate {
+        return b.tensor_coords.at(slot_name);
+      },
+      [&](std::map<TensorSlotName, GenericTensorAccessorR> const &raw_outputs)
+          -> GenericTensorAccessorR { return raw_outputs.at(slot_name); }));
 }
 
 static std::map<TensorSlotName, EmulatedParallelTensor>
@@ -110,7 +105,7 @@ static EmulatedParallelTensor fold_parallel_tensor_dimension(
     std::function<
         GenericTensorAccessorR(GenericTensorAccessorR const &lhs,
                                GenericTensorAccessorR const &rhs)> const &f) {
-  std::set<ParallelTensorSpaceCoordinate> input_coords = keys(input.shards);
+  std::set<ParallelTensorSpaceCoordinate> input_coords = input.get_coord_set();
 
   std::map<ParallelTensorSpaceCoordinate, ParallelTensorSpaceCoordinate>
       input_coord_to_output_coord_map = generate_map(
@@ -166,12 +161,12 @@ static EmulatedParallelTensor fold_parallel_tensor_dimension(
             std::vector<GenericTensorAccessorR> input_shards = transform(
                 ordered_input_coords,
                 [&](ParallelTensorSpaceCoordinate const &c)
-                    -> GenericTensorAccessorR { return input.shards.at(c); });
+                    -> GenericTensorAccessorR { return input.at(c); });
 
             return foldl1(input_shards, f);
           });
 
-  return EmulatedParallelTensor{result_shards};
+  return EmulatedParallelTensor::from_piece_map(result_shards);
 }
 
 EmulatedParallelTensor
@@ -233,7 +228,7 @@ GenericTensorAccessorR
     unparallelize_parallel_tensor(EmulatedParallelTensor const &ptensor,
                                   Allocator &allocator) {
   std::set<ParallelTensorSpaceCoordinate> ptensor_shard_coords =
-      keys(ptensor.shards);
+      ptensor.get_coord_set();
 
   std::set<parallel_tensor_dim_idx_t> parallel_dim_idxs = require_all_same1(
       transform(ptensor_shard_coords,
@@ -248,7 +243,7 @@ GenericTensorAccessorR
         result, parallel_dim_idx, allocator);
   }
 
-  return get_only(values(result.shards));
+  return get_only(values(result.get_piece_map()));
 }
 
 } // namespace FlexFlow

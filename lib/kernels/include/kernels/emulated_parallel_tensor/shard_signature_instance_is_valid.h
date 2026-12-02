@@ -1,7 +1,7 @@
 #ifndef _FLEXFLOW_LIB_KERNELS_INCLUDE_KERNELS_EMULATED_PARALLEL_TENSOR_SHARD_SIGNATURE_INSTANCE_IS_VALID_H
 #define _FLEXFLOW_LIB_KERNELS_INCLUDE_KERNELS_EMULATED_PARALLEL_TENSOR_SHARD_SIGNATURE_INSTANCE_IS_VALID_H
 
-#include "kernels/emulated_parallel_tensor/emulated_parallel_tensor.dtg.h"
+#include "kernels/emulated_parallel_tensor/emulated_parallel_tensor.h"
 #include "op-attrs/computation_graph_op_attrs.dtg.h"
 #include "op-attrs/parallel_tensor_shape.dtg.h"
 #include "op-attrs/tensor_slot_name.dtg.h"
