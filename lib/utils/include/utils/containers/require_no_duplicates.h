@@ -3,12 +3,24 @@
 
 #include "utils/fmt/multiset.h"
 #include "utils/fmt/unordered_multiset.h"
+#include "utils/fmt/vector.h"
 #include <fmt/format.h>
 #include <libassert/assert.hpp>
 #include <set>
 #include <unordered_set>
 
 namespace FlexFlow {
+
+template <typename T>
+std::set<T> require_no_duplicates(std::vector<T> const &s) {
+  std::set<T> result{s.cbegin(), s.cend()};
+
+  ASSERT(result.size() == s.size(),
+         fmt::format("require_no_duplicates encountered duplicate in vector {}",
+                     s));
+
+  return result;
+}
 
 template <typename T>
 std::unordered_set<T>

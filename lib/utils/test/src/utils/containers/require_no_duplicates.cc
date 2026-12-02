@@ -8,6 +8,37 @@
 using namespace ::FlexFlow;
 
 TEST_SUITE(FF_TEST_SUITE) {
+  TEST_CASE("require_no_duplicates(std::vector<T>)") {
+    SUBCASE("empty") {
+      std::vector<int> input = {};
+
+      std::set<int> result = require_no_duplicates(input);
+      std::set<int> correct = {};
+
+      CHECK(result == correct);
+    }
+
+    SUBCASE("input has duplicates") {
+      std::vector<int> input = {
+          1,
+          2,
+          3,
+          2,
+      };
+
+      CHECK_THROWS(require_no_duplicates(input));
+    }
+
+    SUBCASE("input does not have duplicates") {
+      std::vector<int> input = {1, 2, 4};
+
+      std::set<int> result = require_no_duplicates(input);
+      std::set<int> correct = {1, 2, 4};
+
+      CHECK(result == correct);
+    }
+  }
+
   TEST_CASE("require_no_duplicates(std::multiset<T>)") {
     SUBCASE("empty") {
       std::multiset<int> input = {};
