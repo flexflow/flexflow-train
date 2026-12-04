@@ -1,4 +1,5 @@
 #include "pcg/parallel_computation_graph/parallel_computation_graph_builder.h"
+#include "op-attrs/degree_inference.h"
 #include "op-attrs/get_incoming_tensor_roles.h"
 #include "op-attrs/ops/attention.h"
 #include "op-attrs/ops/attention_attrs.dtg.h"
@@ -24,6 +25,7 @@
 #include "op-attrs/shape_inference.h"
 #include "pcg/parallel_computation_graph/generate_weight_transform.h"
 #include "pcg/parallel_computation_graph/parallel_computation_graph.h"
+#include "pcg/weight_tensor_specification.dtg.h"
 #include "utils/containers/binary_merge_disjoint_maps.h"
 #include "utils/containers/concat_vectors.h"
 #include "utils/containers/count.h"
@@ -179,11 +181,27 @@ parallel_tensor_guid_t ParallelComputationGraphBuilder::conv2d(
 
   ParallelTensorShape input_shape = this->get_shape(input);
 
+  std::map<TensorSlotName, TensorShape> weight_reduced_shapes =
+      conv2d_get_weight_shapes(attrs,
+                               get_reduced_shape(this->get_shape(input)));
+
   std::map<TensorSlotName, InitializerAttrs> initializers =
       conv2d_get_initializers(attrs,
                               get_reduced_shape(input_shape),
                               maybe_kernel_initializer,
                               maybe_bias_initializer);
+
+  std::map<TensorSlotName, WeightTensorSpecification> weights =
+      zip_values_strict_with(weight_reduced_shapes,
+                             initializers,
+                             [&](TensorShape const &reduced_shape,
+                                 InitializerAttrs const &initializer)
+                                 -> WeightTensorSpecification {
+                               return WeightTensorSpecification{
+                                   reduced_shape,
+                                   initializer,
+                               };
+                             });
 
   return require_only_key(this->add_layer(layer,
                                           {
@@ -192,7 +210,7 @@ parallel_tensor_guid_t ParallelComputationGraphBuilder::conv2d(
                                                   input,
                                               },
                                           },
-                                          initializers),
+                                          weights),
                           TensorSlotName::OUTPUT);
 }
 
@@ -220,11 +238,26 @@ parallel_tensor_guid_t ParallelComputationGraphBuilder::dense(
 
   ParallelTensorShape input_shape = this->get_shape(input);
 
+  std::map<TensorSlotName, TensorShape> weight_reduced_shapes =
+      linear_get_weight_shapes(attrs, get_reduced_shape(input_shape));
+
   std::map<TensorSlotName, InitializerAttrs> initializers =
       linear_get_initializers(attrs,
                               get_reduced_shape(input_shape),
                               maybe_projection_initializer,
                               maybe_bias_initializer);
+
+  std::map<TensorSlotName, WeightTensorSpecification> weights =
+      zip_values_strict_with(
+          weight_reduced_shapes,
+          initializers,
+          [&](TensorShape const &shape, InitializerAttrs const &initializer)
+              -> WeightTensorSpecification {
+            return WeightTensorSpecification{
+                shape,
+                initializer,
+            };
+          });
 
   return require_only_key(this->add_layer(layer,
                                           {
@@ -233,7 +266,7 @@ parallel_tensor_guid_t ParallelComputationGraphBuilder::dense(
                                                   input,
                                               },
                                           },
-                                          initializers),
+                                          weights),
                           TensorSlotName::OUTPUT);
 }
 
@@ -247,10 +280,7 @@ parallel_tensor_guid_t ParallelComputationGraphBuilder::embedding(
     std::optional<std::string> const &maybe_name) {
 
   EmbeddingAttrs attrs = EmbeddingAttrs{
-      /*num_entries=*/num_entries,
-      /*out_channels=*/outDim,
       /*aggr=*/aggr,
-      /*data_type=*/dtype,
   };
 
   std::string name =
@@ -258,8 +288,20 @@ parallel_tensor_guid_t ParallelComputationGraphBuilder::embedding(
 
   ParallelLayerAttrs layer = ParallelLayerAttrs{PCGOperatorAttrs{attrs}, name};
 
-  std::map<TensorSlotName, InitializerAttrs> initializers =
-      embedding_get_initializers(attrs, maybe_kernel_initializer);
+  TensorShape weight_shape = TensorShape{
+      TensorDims{
+          FFOrdered<positive_int>{
+              num_entries,
+              outDim,
+          },
+      },
+      dtype,
+  };
+
+  WeightTensorSpecification weight_spec = WeightTensorSpecification{
+      weight_shape,
+      embedding_get_weight_initializer(attrs, maybe_kernel_initializer),
+  };
 
   return require_only_key(this->add_layer(layer,
                                           {
@@ -268,7 +310,12 @@ parallel_tensor_guid_t ParallelComputationGraphBuilder::embedding(
                                                   input,
                                               },
                                           },
-                                          initializers),
+                                          {
+                                              {
+                                                  TensorSlotName::WEIGHT,
+                                                  weight_spec,
+                                              },
+                                          }),
                           TensorSlotName::OUTPUT);
 }
 
@@ -308,6 +355,12 @@ parallel_tensor_guid_t ParallelComputationGraphBuilder::multihead_attention(
 
   ParallelLayerAttrs layer = ParallelLayerAttrs{PCGOperatorAttrs{attrs}, name};
 
+  std::map<TensorSlotName, TensorShape> weight_reduced_shapes =
+      attention_get_weight_shape_map(attrs,
+                                     get_reduced_shape(this->get_shape(query)),
+                                     get_reduced_shape(this->get_shape(key)),
+                                     get_reduced_shape(this->get_shape(value)));
+
   std::map<TensorSlotName, InitializerAttrs> initializers =
       attention_get_initializers(attrs,
                                  get_reduced_shape(this->get_shape(query)),
@@ -316,6 +369,18 @@ parallel_tensor_guid_t ParallelComputationGraphBuilder::multihead_attention(
                                  maybe_weights_initializer,
                                  maybe_input_bias_initializer,
                                  maybe_output_bias_initializer);
+
+  std::map<TensorSlotName, WeightTensorSpecification> weights =
+      zip_values_strict_with(
+          weight_reduced_shapes,
+          initializers,
+          [&](TensorShape const &shape, InitializerAttrs const &initializer)
+              -> WeightTensorSpecification {
+            return WeightTensorSpecification{
+                shape,
+                initializer,
+            };
+          });
 
   return require_only_key(this->add_layer(layer,
                                           {
@@ -332,7 +397,7 @@ parallel_tensor_guid_t ParallelComputationGraphBuilder::multihead_attention(
                                                   value,
                                               },
                                           },
-                                          initializers),
+                                          weights),
                           TensorSlotName::OUTPUT);
 }
 
@@ -367,10 +432,17 @@ parallel_tensor_guid_t ParallelComputationGraphBuilder::batch_norm(
 
   ParallelTensorShape input_shape = this->get_shape(input);
 
-  std::vector<ParallelTensorAttrs> weights;
-
-  std::map<TensorSlotName, InitializerAttrs> initializers =
-      batch_norm_get_initializers(attrs);
+  std::map<TensorSlotName, WeightTensorSpecification> weights =
+      zip_values_strict_with(
+          batch_norm_get_weight_shapes(attrs, get_reduced_shape(input_shape)),
+          batch_norm_get_initializers(attrs),
+          [&](TensorShape const &shape, InitializerAttrs const &initializer)
+              -> WeightTensorSpecification {
+            return WeightTensorSpecification{
+                shape,
+                initializer,
+            };
+          });
 
   return require_only_key(this->add_layer(layer,
                                           {
@@ -379,7 +451,7 @@ parallel_tensor_guid_t ParallelComputationGraphBuilder::batch_norm(
                                                   input,
                                               },
                                           },
-                                          initializers),
+                                          weights),
                           TensorSlotName::OUTPUT);
 }
 
@@ -676,26 +748,34 @@ std::map<TensorSlotName, parallel_tensor_guid_t>
     ParallelComputationGraphBuilder::add_layer(
         ParallelLayerAttrs const &layer,
         std::map<TensorSlotName, parallel_tensor_guid_t> const &inputs,
-        std::map<TensorSlotName, InitializerAttrs> const &weight_initializers) {
+        std::map<TensorSlotName, WeightTensorSpecification> const
+            &weight_specs) {
 
-  ASSERT(are_disjoint(keys(inputs), keys(weight_initializers)));
-  check_incoming_tensor_roles(layer, keys(inputs), keys(weight_initializers));
+  ASSERT(are_disjoint(keys(inputs), keys(weight_specs)));
+  check_incoming_tensor_roles(layer, keys(inputs), keys(weight_specs));
 
   std::map<TensorSlotName, ParallelTensorShape> input_shapes =
       map_values(inputs, [&](parallel_tensor_guid_t const &i) {
         return this->get_shape(i);
       });
 
-  std::map<TensorSlotName, ParallelTensorShape> weight_shapes =
-      get_weight_shapes(layer.op_attrs, input_shapes);
+  std::map<TensorSlotName, ParallelTensorDimDegrees> input_degrees =
+      map_values(input_shapes, get_parallel_degrees);
+
+  std::map<TensorSlotName, ParallelTensorDimDegrees> weight_degrees =
+      infer_weight_degrees(layer.op_attrs, input_degrees);
+
   std::map<TensorSlotName, parallel_tensor_guid_t> weight_tensors =
-      zip_values_strict_with(weight_shapes,
-                             weight_initializers,
-                             [&](ParallelTensorShape const &weight_shape,
-                                 InitializerAttrs const &initializer) {
-                               return this->add_weight(weight_shape,
-                                                       initializer);
-                             });
+      zip_values_strict_with(
+          weight_specs,
+          weight_degrees,
+          [&](WeightTensorSpecification const &spec,
+              ParallelTensorDimDegrees const &degrees) {
+            return this->add_weight(
+                parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+                    degrees, spec.shape),
+                spec.initializer);
+          });
 
   return add_parallel_layer(this->pcg, layer, inputs, weight_tensors, {})
       .outputs;

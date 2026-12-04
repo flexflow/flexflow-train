@@ -3,6 +3,7 @@
 
 #include "pcg/parallel_computation_graph/parallel_computation_graph.dtg.h"
 #include "pcg/parallel_computation_graph/parallel_tensor_guid_t.dtg.h"
+#include "pcg/weight_tensor_specification.dtg.h"
 #include <optional>
 
 namespace FlexFlow {
@@ -145,7 +146,7 @@ private:
   std::map<TensorSlotName, parallel_tensor_guid_t> add_layer(
       ParallelLayerAttrs const &layer,
       std::map<TensorSlotName, parallel_tensor_guid_t> const &inputs,
-      std::map<TensorSlotName, InitializerAttrs> const &weight_initializers);
+      std::map<TensorSlotName, WeightTensorSpecification> const &weights);
 
   parallel_tensor_guid_t
       add_weight(ParallelTensorShape const &weight_tensor_shape,

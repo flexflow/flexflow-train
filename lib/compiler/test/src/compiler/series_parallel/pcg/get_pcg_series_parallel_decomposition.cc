@@ -2,6 +2,7 @@
 #include "op-attrs/element_binary_op.dtg.h"
 #include "op-attrs/ops/embedding.h"
 #include "op-attrs/ops/linear.h"
+#include "op-attrs/parallel_tensor_shape.h"
 #include "pcg/parallel_computation_graph/parallel_computation_graph.h"
 #include "pcg/parallel_computation_graph/parallel_computation_graph_builder.h"
 #include "utils/containers/get_only.h"
@@ -310,18 +311,22 @@ TEST_SUITE(FF_TEST_SUITE) {
           require_only_key(op0_added.outputs, TensorSlotName::OUTPUT);
 
       EmbeddingAttrs op1_attrs = EmbeddingAttrs{
-          /*num_entires=*/100_p,
-          /*out_channels=*/22_p,
           /*aggr=*/AggregateOp::SUM,
-          /*data_type=*/DataType::FLOAT,
       };
 
       TensorShape casted_input_shape =
           get_reduced_shape(get_parallel_tensor_shape(pcg, t_op0));
 
       WeightAttrs w1_attrs = WeightAttrs{
-          /*tensor_shape=*/embedding_get_weights_shape(op1_attrs,
-                                                       casted_input_shape),
+          /*tensor_shape=*/TensorShape{
+              TensorDims{
+                  FFOrdered<positive_int>{
+                      100_p,
+                      22_p,
+                  },
+              },
+              DataType::FLOAT,
+          },
           /*initializer=*/InitializerAttrs{ZeroInitializerAttrs{}},
       };
       ParallelLayerAddedResult w1_added =

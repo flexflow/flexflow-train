@@ -12,22 +12,15 @@
 namespace FlexFlow {
 
 TensorShape embedding_get_output_shape(EmbeddingAttrs const &,
-                                       TensorShape const &);
-TensorShape embedding_get_weights_shape(EmbeddingAttrs const &,
-                                        TensorShape const &);
+                                       TensorShape const &input_shape,
+                                       TensorShape const &weight_shape);
 
 ParallelTensorDimDegrees
     embedding_get_output_parallel_dim_degrees(EmbeddingAttrs const &,
                                               ParallelTensorDimDegrees const &);
+
 ParallelTensorDimDegrees embedding_get_weights_parallel_dim_degrees(
     EmbeddingAttrs const &, ParallelTensorDimDegrees const &);
-
-ParallelTensorShape
-    embedding_get_output_parallel_shape(EmbeddingAttrs const &,
-                                        ParallelTensorShape const &);
-ParallelTensorShape
-    embedding_get_weights_parallel_shape(EmbeddingAttrs const &,
-                                         ParallelTensorShape const &);
 
 /**
  * @brief Chosen to match pytorch
@@ -35,7 +28,7 @@ ParallelTensorShape
  * see
  * https://github.com/pytorch/pytorch/blob/1eba9b3aa3c43f86f4a2c807ac8e12c4a7767340/torch/nn/modules/sparse.py#L180-L182
  */
-std::map<TensorSlotName, InitializerAttrs> embedding_get_initializers(
+InitializerAttrs embedding_get_weight_initializer(
     EmbeddingAttrs const &,
     std::optional<InitializerAttrs> const &initializer_attrs = std::nullopt);
 

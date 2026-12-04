@@ -94,8 +94,11 @@ TensorShape linear_get_bias_shape(LinearAttrs const &attrs,
   };
 }
 
-TensorShape linear_get_output_shape(LinearAttrs const &attrs,
-                                    TensorShape const &input_shape) {
+TensorShape
+    linear_get_output_shape(LinearAttrs const &attrs,
+                            TensorShape const &input_shape,
+                            TensorShape const &projection_shape,
+                            std::optional<TensorShape> const &bias_shape) {
   TensorShape output_shape = input_shape;
   output_shape.dims.ff_ordered.at(relative_ff_dim_t{-1}) = attrs.out_channels;
 
@@ -121,45 +124,6 @@ std::map<TensorSlotName, TensorShape>
   }
 
   return weight_shapes;
-}
-
-//! [parallel shape inference composition example]
-ParallelTensorShape
-    linear_get_projection_parallel_shape(LinearAttrs const &attrs,
-                                         ParallelTensorShape const &input) {
-  TensorShape unpar =
-      linear_get_projection_shape(attrs, get_reduced_shape(input));
-
-  ParallelTensorDimDegrees projection_degrees =
-      linear_get_projection_parallel_dim_degrees(attrs,
-                                                 get_parallel_degrees(input));
-
-  return lift_shape_to_parallel_with_degrees(unpar, projection_degrees);
-}
-//! [parallel shape inference composition example]
-
-ParallelTensorShape
-    linear_get_bias_parallel_shape(LinearAttrs const &attrs,
-                                   ParallelTensorShape const &input) {
-
-  TensorShape unpar = linear_get_bias_shape(attrs, get_reduced_shape(input));
-
-  ParallelTensorDimDegrees bias_degrees =
-      linear_get_bias_parallel_dim_degrees(attrs, get_parallel_degrees(input));
-
-  return lift_shape_to_parallel_with_degrees(unpar, bias_degrees);
-}
-
-ParallelTensorShape
-    linear_get_output_parallel_shape(LinearAttrs const &attrs,
-                                     ParallelTensorShape const &input) {
-  TensorShape unpar = linear_get_output_shape(attrs, get_reduced_shape(input));
-
-  ParallelTensorDimDegrees output_degrees =
-      linear_get_output_parallel_dim_degrees(attrs,
-                                             get_parallel_degrees(input));
-
-  return lift_shape_to_parallel_with_degrees(unpar, output_degrees);
 }
 
 ParallelTensorDimDegrees linear_get_projection_parallel_dim_degrees(
@@ -217,23 +181,24 @@ ParallelTensorDimDegrees linear_get_output_parallel_dim_degrees(
   };
 }
 
-std::map<TensorSlotName, ParallelTensorShape>
-    linear_get_weight_parallel_shapes(LinearAttrs const &attrs,
-                                      ParallelTensorShape const &input_shape) {
+std::map<TensorSlotName, ParallelTensorDimDegrees>
+    linear_get_weights_parallel_dim_degrees(
+        LinearAttrs const &attrs, ParallelTensorDimDegrees const &input) {
 
-  std::map<TensorSlotName, ParallelTensorShape> weight_shapes = {
+  std::map<TensorSlotName, ParallelTensorDimDegrees> weight_dim_degrees = {
       {
           TensorSlotName::WEIGHT,
-          linear_get_projection_parallel_shape(attrs, input_shape),
+          linear_get_projection_parallel_dim_degrees(attrs, input),
       },
   };
 
   if (attrs.use_bias) {
-    weight_shapes.insert({TensorSlotName::BIAS,
-                          linear_get_bias_parallel_shape(attrs, input_shape)});
+    weight_dim_degrees.insert(
+        {TensorSlotName::BIAS,
+         linear_get_bias_parallel_dim_degrees(attrs, input)});
   }
 
-  return weight_shapes;
+  return weight_dim_degrees;
 }
 
 /**

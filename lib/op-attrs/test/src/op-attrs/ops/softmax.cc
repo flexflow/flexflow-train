@@ -201,7 +201,7 @@ TEST_SUITE(FF_TEST_SUITE) {
       ParallelTensorShape input_parallel_shape =
           lift_shape_to_parallel_with_degrees(input_shape, input_degrees);
 
-      std::map<TensorSlotName, ParallelTensorShape> input_shapes = {
+      std::map<TensorSlotName, ParallelTensorShape> incoming_shapes = {
           {
               TensorSlotName::INPUT,
               input_parallel_shape,
@@ -210,7 +210,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
       return standard_operator_shard_signature_instance_is_valid(
           /*attrs=*/ComputationGraphOpAttrs{attrs},
-          /*input_shapes=*/input_shapes,
+          /*incoming_shapes=*/incoming_shapes,
           /*run_op=*/run_softmax,
           /*seed=*/0);
     };

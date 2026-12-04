@@ -9,26 +9,17 @@ namespace FlexFlow {
 More specifically, this consists of the following pieces:
 
 - A representation of the operator attributes (e.g., @ref LinearAttrs)
-- Functions for inferring weight and output shapes from the set of input shapes, e.g.,
-  - \ref "linear_get_projection_shape(LinearAttrs const &, TensorShape const &)",
-  - \ref "linear_get_bias_shape(LinearAttrs const &, TensorShape const &)", and
-  - \ref "linear_get_output_shape(LinearAttrs const &, TensorShape const &)").
+- Functions for output shapes from the set of input and weight shapes, e.g.,
+  - \ref "linear_get_output_shape(LinearAttrs const &, TensorShape const &input_shape, TensorShape const &projection_shape, std::optional<TensorShape> const &bias_shape)").
 
   This procedure is termed <em>shape inference</em>. For a description of the logic behind shape inference and how it fits into the larger structure of FlexFlow, see \ref shape-inference.
 
-- Functions for inferring the parallelized weight and output shapes from the shapes of the parallelized input tensors, e.g.,
-  - \ref "linear_get_projection_parallel_shape(LinearAttrs const &, ParallelTensorShape const &)",
-  - \ref "linear_get_bias_parallel_shape(LinearAttrs const &, ParallelTensorShape const &)", and
-  - \ref "linear_get_output_parallel_shape(LinearAttrs const &, ParallelTensorShape const &)"
+- Functions for inferring the parallelized weight and output dim degrees from the dim degrees of the parallelized input tensors, e.g.,
+  - \ref "linear_get_projection_parallel_dim_degrees(LinearAttrs const &, ParallelTensorDimDegrees const &)",
+  - \ref "linear_get_bias_parallel_dim_degrees(LinearAttrs const &, ParallelTensorDimDegrees const &)", and
+  - \ref "linear_get_output_parallel_dim_degrees(LinearAttrs const &, ParallelTensorDimDegrees const &)"
 
-  This procedure is termed <em>parallel shape inference</em>.
-  The recommended way to do this currently is to exploit the fact that a \ref ParallelTensorShape is equivalent to a pair of a \ref TensorShape and a \ref ParallelTensorDimDegrees and replace the implementations of the above parallel shape inference functions with the following:
-  - \ref "linear_get_projection_parallel_dim_degrees(LinearAttrs const &attrs, ParallelTensorDimDegrees const &input)"
-  - \ref "linear_get_bias_parallel_dim_degrees(LinearAttrs const &attrs, ParallelTensorDimDegrees const &input)"
-  - \ref "linear_get_output_parallel_dim_degrees(LinearAttrs const &attrs, ParallelTensorDimDegrees const &input)"
-
-  This allows us to implement parallel shape inference as a simple composition of functions, as in the following snippet from the %Linear operator:
-  \snippet lib/op-attrs/src/op-attrs/ops/linear.cc parallel shape inference composition example
+  This procedure is termed <em>parallel degree inference</em>.
 
 - A function for inferring the slot names for the incoming tensors (
   \ref "get_linear_incoming_tensor_roles(LinearAttrs const &)")
@@ -36,8 +27,10 @@ More specifically, this consists of the following pieces:
 
 Note that as different operators have different numbers of inputs, etc. the number and signatures of these functions may be different for different operators. While keeping the structure of the various operators similar is makes it easier to understand, it's not strictly necessary: the code that calls these functions for a generic operator allows custom behavior for each operator, which allows us to have a bit more freedom to evolve operator definitions over time:
 - \ref get_standard_operator_task_group (and associated functions such as \ref get_generic_operator_task_group, \ref get_parallelism_operator_task_group)
-- \ref "get_incoming_tensor_roles(ComputationGraphOpAttrs const &)" (and associated functions in \ref get_incoming_tensor_roles.h)
-- \ref "get_output_shapes(ComputationGraphOpAttrs const &, std::map<TensorSlotName, TensorShape> const &input_shapes)" (and associated functions in \ref op-attrs/shape_inference.h)
+- \ref "get_incoming_tensor_roles(ComputationGraphOpAttrs const &)"
+- \ref "infer_output_shapes(PCGOperatorAttrs const &, std::map<TensorSlotName, TensorShape> const &incoming_shapes)"
+- \ref "infer_output_degrees(PCGOperatorAttrs const &, std::map<TensorSlotName, ParallelTensorDimDegrees> const &input_degrees)" and
+  "infer_weight_degrees(PCGOperatorAttrs const &, std::map<TensorSlotName, ParallelTensorDimDegrees> const &input_degrees)"
 
 */
 }

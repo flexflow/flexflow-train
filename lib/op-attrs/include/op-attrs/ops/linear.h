@@ -17,8 +17,6 @@ namespace FlexFlow {
 std::map<TensorSlotName, IncomingTensorRole>
     get_linear_incoming_tensor_roles(LinearAttrs const &);
 
-std::set<TensorSlotName> linear_get_slots(LinearAttrs const &);
-
 std::map<TensorSlotName, TensorRole>
     linear_get_tensor_roles(LinearAttrs const &);
 
@@ -26,8 +24,11 @@ TensorShape linear_get_projection_shape(LinearAttrs const &attrs,
                                         TensorShape const &input);
 TensorShape linear_get_bias_shape(LinearAttrs const &attrs,
                                   TensorShape const &input);
-TensorShape linear_get_output_shape(LinearAttrs const &attrs,
-                                    TensorShape const &input);
+TensorShape
+    linear_get_output_shape(LinearAttrs const &attrs,
+                            TensorShape const &input_shape,
+                            TensorShape const &projection_shape,
+                            std::optional<TensorShape> const &bias_shape);
 
 std::map<TensorSlotName, TensorShape>
     linear_get_weight_shapes(LinearAttrs const &attrs,
@@ -41,19 +42,9 @@ ParallelTensorDimDegrees
 ParallelTensorDimDegrees linear_get_output_parallel_dim_degrees(
     LinearAttrs const &attrs, ParallelTensorDimDegrees const &input);
 
-ParallelTensorShape
-    linear_get_projection_parallel_shape(LinearAttrs const &attrs,
-                                         ParallelTensorShape const &input);
-ParallelTensorShape
-    linear_get_bias_parallel_shape(LinearAttrs const &attrs,
-                                   ParallelTensorShape const &input);
-ParallelTensorShape
-    linear_get_output_parallel_shape(LinearAttrs const &attrs,
-                                     ParallelTensorShape const &input);
-
-std::map<TensorSlotName, ParallelTensorShape>
-    linear_get_weight_parallel_shapes(LinearAttrs const &attrs,
-                                      ParallelTensorShape const &input_shape);
+std::map<TensorSlotName, ParallelTensorDimDegrees>
+    linear_get_weights_parallel_dim_degrees(
+        LinearAttrs const &attrs, ParallelTensorDimDegrees const &input);
 
 std::map<TensorSlotName, InitializerAttrs> linear_get_initializers(
     LinearAttrs const &,

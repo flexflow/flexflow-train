@@ -15,6 +15,7 @@ public:
   explicit nonnegative_int(int value);
   explicit nonnegative_int(size_t value);
   explicit nonnegative_int(unsigned long long int value);
+  explicit nonnegative_int(int64_t value);
 
   explicit operator int() const noexcept;
   explicit operator size_t() const noexcept;

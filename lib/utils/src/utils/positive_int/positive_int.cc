@@ -296,6 +296,14 @@ float &operator/=(float &lhs, positive_int rhs) {
   return (lhs /= rhs.value_);
 }
 
+double operator/(double lhs, positive_int rhs) {
+  return lhs / rhs.value_;
+}
+
+double &operator/=(double &lhs, positive_int rhs) {
+  return (lhs /= rhs.value_);
+}
+
 nonnegative_int positive_int::operator%(positive_int other) const {
   return nonnegative_int{this->value_ % other.value_};
 }

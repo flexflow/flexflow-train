@@ -4,9 +4,11 @@
 #include "op-attrs/ops/embedding_attrs.dtg.h"
 #include "op-attrs/parallel_tensor_dims.h"
 #include "op-attrs/tensor_dims.h"
+#include "utils/containers/copy_with_modification.h"
 #include "utils/containers/product.h"
 #include "utils/fmt/optional.h"
 #include "utils/integer_conversions.h"
+#include "utils/optional.h"
 
 namespace FlexFlow {
 
@@ -16,36 +18,34 @@ static void basic_check(EmbeddingAttrs const &attrs, TensorShape const &input) {
          fmt::format("Embedding expected input tensor to have integer "
                      "datatype, but received tensor of datatype {}",
                      input.data_type));
-
-  ASSERT(attrs.aggr == AggregateOp::SUM,
-         fmt::format("Currently unsupported aggregation op for embedding: {}",
-                     attrs.aggr));
 }
 
 TensorShape embedding_get_output_shape(EmbeddingAttrs const &attrs,
-                                       TensorShape const &input) {
+                                       TensorShape const &input,
+                                       TensorShape const &weight) {
 
   basic_check(attrs, input);
 
-  TensorShape output = input;
-  dim_at_idx(output.dims, relative_ff_dim_t{-1}) = attrs.out_channels;
-  output.data_type = attrs.data_type;
-  return output;
-}
-
-TensorShape embedding_get_weights_shape(EmbeddingAttrs const &attrs,
-                                        TensorShape const &input) {
-
-  basic_check(attrs, input);
+  TensorDims output_dims = [&]() {
+    if (attrs.aggr.has_value()) {
+      return copy_with_modification(input.dims, [&](TensorDims &dims) {
+        dim_at_idx(dims, relative_ff_dim_t{-1}) =
+            assert_unwrap(tensor_dims_last(weight.dims));
+      });
+    } else {
+      return concat_tensor_dims(
+          input.dims,
+          TensorDims{
+              FFOrdered<positive_int>{
+                  assert_unwrap(tensor_dims_last(weight.dims)),
+              },
+          });
+    }
+  }();
 
   return TensorShape{
-      TensorDims{
-          FFOrdered<positive_int>{
-              attrs.num_entries,
-              attrs.out_channels,
-          },
-      },
-      attrs.data_type,
+      output_dims,
+      weight.data_type,
   };
 }
 
@@ -89,34 +89,7 @@ ParallelTensorDimDegrees embedding_get_weights_parallel_dim_degrees(
   };
 }
 
-ParallelTensorShape
-    embedding_get_output_parallel_shape(EmbeddingAttrs const &attrs,
-                                        ParallelTensorShape const &input) {
-
-  TensorShape unpar =
-      embedding_get_output_shape(attrs, get_reduced_shape(input));
-
-  ParallelTensorDimDegrees output_degrees =
-      embedding_get_output_parallel_dim_degrees(attrs,
-                                                get_parallel_degrees(input));
-
-  return lift_shape_to_parallel_with_degrees(unpar, output_degrees);
-}
-
-ParallelTensorShape
-    embedding_get_weights_parallel_shape(EmbeddingAttrs const &attrs,
-                                         ParallelTensorShape const &input) {
-  TensorShape unpar =
-      embedding_get_weights_shape(attrs, get_reduced_shape(input));
-
-  ParallelTensorDimDegrees weight_degrees =
-      embedding_get_weights_parallel_dim_degrees(attrs,
-                                                 get_parallel_degrees(input));
-
-  return lift_shape_to_parallel_with_degrees(unpar, weight_degrees);
-}
-
-std::map<TensorSlotName, InitializerAttrs> embedding_get_initializers(
+InitializerAttrs embedding_get_weight_initializer(
     EmbeddingAttrs const &,
     std::optional<InitializerAttrs> const &maybe_initializer_attrs) {
   InitializerAttrs default_initializer_attrs = InitializerAttrs{
@@ -127,12 +100,7 @@ std::map<TensorSlotName, InitializerAttrs> embedding_get_initializers(
       },
   };
 
-  return {
-      {
-          TensorSlotName::WEIGHT,
-          maybe_initializer_attrs.value_or(default_initializer_attrs),
-      },
-  };
+  return maybe_initializer_attrs.value_or(default_initializer_attrs);
 }
 
 } // namespace FlexFlow

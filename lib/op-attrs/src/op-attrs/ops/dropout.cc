@@ -1,11 +1,18 @@
 #include "op-attrs/ops/dropout.h"
 #include "op-attrs/parallel_tensor_shape.h"
+#include "utils/not_implemented.h"
 
 namespace FlexFlow {
 
 TensorShape dropout_get_output_shape(DropoutAttrs const &,
                                      TensorShape const &input_shape) {
   return input_shape;
+}
+
+ParallelTensorDimDegrees
+    dropout_get_output_dim_degrees(DropoutAttrs const &,
+                                   ParallelTensorDimDegrees const &) {
+  NOT_IMPLEMENTED();
 }
 
 ParallelTensorShape

@@ -5,6 +5,7 @@
 #include "op-attrs/upsample_mode.dtg.h"
 #include "pcg/computation_graph.dtg.h"
 #include "pcg/tensor_guid_t.dtg.h"
+#include "pcg/weight_tensor_specification.dtg.h"
 
 namespace FlexFlow {
 
@@ -271,11 +272,7 @@ public:
                    std::optional<std::string> const &name = std::nullopt);
 
   tensor_guid_t
-      create_weight(TensorShape const &shape,
-                    InitializerAttrs const &initializer,
-                    std::optional<std::string> const &name = std::nullopt);
-  tensor_guid_t
-      create_weight(TensorAttrs const &,
+      create_weight(WeightTensorSpecification const &,
                     std::optional<std::string> const &name = std::nullopt);
 
   std::vector<tensor_guid_t> get_outputs(LayerAttrs const &) const;
@@ -287,7 +284,7 @@ private:
   std::map<TensorSlotName, tensor_guid_t> add_layer(
       LayerAttrs const &layer,
       std::map<TensorSlotName, tensor_guid_t> const &inputs,
-      std::map<TensorSlotName, InitializerAttrs> const &weights,
+      std::map<TensorSlotName, WeightTensorSpecification> const &weights,
       std::optional<std::map<TensorSlotName, CreateGrad>> const &outputs =
           std::nullopt);
 

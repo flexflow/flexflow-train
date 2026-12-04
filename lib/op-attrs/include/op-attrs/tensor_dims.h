@@ -63,6 +63,11 @@ TensorDims slice_tensor_dims(TensorDims const &,
                              relative_ff_dim_t const &start,
                              std::optional<relative_ff_dim_t> const &stop);
 
+std::optional<positive_int> tensor_dims_head(TensorDims const &);
+std::optional<TensorDims> tensor_dims_tail(TensorDims const &);
+std::optional<TensorDims> tensor_dims_initial(TensorDims const &);
+std::optional<positive_int> tensor_dims_last(TensorDims const &);
+
 } // namespace FlexFlow
 
 #endif

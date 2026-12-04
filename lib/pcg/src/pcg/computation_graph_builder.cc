@@ -97,18 +97,17 @@ tensor_guid_t ComputationGraphBuilder::create_input(
 }
 
 tensor_guid_t ComputationGraphBuilder::create_weight(
-    TensorShape const &shape,
-    InitializerAttrs const &initializer,
+    WeightTensorSpecification const &spec,
     std::optional<std::string> const &maybe_name) {
   LayerAttrs layer_attrs = LayerAttrs{
       ComputationGraphOpAttrs{WeightAttrs{
-          /*shape=*/shape,
-          /*initializer=*/initializer,
+          /*shape=*/spec.shape,
+          /*initializer=*/spec.initializer,
       }},
       maybe_name,
   };
 
-  return require_only_key(this->add_layer(layer_attrs, {}, {}),
+  return require_only_key(this->add_layer(layer_attrs, {}, {}, {}),
                           TensorSlotName::OUTPUT);
 }
 
@@ -135,23 +134,19 @@ static void
 std::map<TensorSlotName, tensor_guid_t> ComputationGraphBuilder::add_layer(
     LayerAttrs const &layer,
     std::map<TensorSlotName, tensor_guid_t> const &inputs,
-    std::map<TensorSlotName, InitializerAttrs> const &weight_initializers,
+    std::map<TensorSlotName, WeightTensorSpecification> const &weight_specs,
     std::optional<std::map<TensorSlotName, CreateGrad>> const &outputs) {
-  ASSERT(are_disjoint(keys(inputs), keys(weight_initializers)));
-  check_incoming_tensor_roles(layer, keys(inputs), keys(weight_initializers));
+  ASSERT(are_disjoint(keys(inputs), keys(weight_specs)));
+  check_incoming_tensor_roles(layer, keys(inputs), keys(weight_specs));
 
   std::map<TensorSlotName, TensorShape> input_shapes = map_values(
       inputs, [&](tensor_guid_t const &t) { return this->get_shape(t); });
 
-  std::map<TensorSlotName, TensorShape> weight_shapes =
-      get_weight_shapes(layer.op_attrs, input_shapes);
-
-  std::map<TensorSlotName, tensor_guid_t> weights = zip_values_strict_with(
-      weight_shapes,
-      weight_initializers,
-      [&](TensorShape const &shape, InitializerAttrs const &initializer) {
-        return this->create_weight(shape, initializer);
-      });
+  std::map<TensorSlotName, tensor_guid_t> weights =
+      map_values(weight_specs,
+                 [&](WeightTensorSpecification const &spec) -> tensor_guid_t {
+                   return this->create_weight(spec);
+                 });
 
   LayerAddedResult added = ::FlexFlow::add_layer(
       this->computation_graph, layer, inputs, weights, outputs);
@@ -507,11 +502,26 @@ tensor_guid_t ComputationGraphBuilder::conv2d(
 
   LayerAttrs layer = LayerAttrs{ComputationGraphOpAttrs{attrs}, name};
 
+  std::map<TensorSlotName, TensorShape> weight_shapes =
+      conv2d_get_weight_shapes(attrs, this->get_shape(input));
+
   std::map<TensorSlotName, InitializerAttrs> initializers =
       conv2d_get_initializers(attrs,
                               this->get_shape(input),
                               maybe_kernel_initializer,
                               maybe_bias_initializer);
+
+  std::map<TensorSlotName, WeightTensorSpecification> weights =
+      zip_values_strict_with(
+          weight_shapes,
+          initializers,
+          [&](TensorShape const &shape, InitializerAttrs const &initializer)
+              -> WeightTensorSpecification {
+            return WeightTensorSpecification{
+                shape,
+                initializer,
+            };
+          });
 
   return require_only_key(this->add_layer(layer,
                                           {
@@ -520,7 +530,7 @@ tensor_guid_t ComputationGraphBuilder::conv2d(
                                                   input,
                                               },
                                           },
-                                          initializers),
+                                          weights),
                           TensorSlotName::OUTPUT);
 }
 
@@ -583,11 +593,9 @@ tensor_guid_t ComputationGraphBuilder::embedding(
     DataType dtype,
     std::optional<InitializerAttrs> const &initializer,
     std::optional<std::string> const &maybe_name) {
+
   EmbeddingAttrs attrs = EmbeddingAttrs{
-      /*num_entries=*/num_entries,
-      /*out_channels=*/outDim,
       /*aggr=*/aggr,
-      /*data_type=*/dtype,
   };
   std::string name =
       maybe_name.value_or(get_default_name(ComputationGraphOpAttrs{attrs}));
@@ -596,8 +604,20 @@ tensor_guid_t ComputationGraphBuilder::embedding(
 
   TensorShape input_shape = this->get_shape(input);
 
-  std::map<TensorSlotName, InitializerAttrs> initializers =
-      embedding_get_initializers(attrs, initializer);
+  TensorShape weight_shape = TensorShape{
+      TensorDims{
+          FFOrdered<positive_int>{
+              num_entries,
+              outDim,
+          },
+      },
+      dtype,
+  };
+
+  WeightTensorSpecification weight_spec = WeightTensorSpecification{
+      weight_shape,
+      embedding_get_weight_initializer(attrs, initializer),
+  };
 
   return require_only_key(this->add_layer(layer,
                                           {
@@ -606,7 +626,12 @@ tensor_guid_t ComputationGraphBuilder::embedding(
                                                   input,
                                               },
                                           },
-                                          initializers),
+                                          {
+                                              {
+                                                  TensorSlotName::WEIGHT,
+                                                  weight_spec,
+                                              },
+                                          }),
                           TensorSlotName::OUTPUT);
 }
 
@@ -750,8 +775,17 @@ tensor_guid_t ComputationGraphBuilder::batch_norm(
 
   TensorShape input_shape = this->get_shape(input);
 
-  std::map<TensorSlotName, InitializerAttrs> initializers =
-      batch_norm_get_initializers(attrs);
+  std::map<TensorSlotName, WeightTensorSpecification> weights =
+      zip_values_strict_with(
+          batch_norm_get_weight_shapes(attrs, input_shape),
+          batch_norm_get_initializers(attrs),
+          [&](TensorShape const &shape, InitializerAttrs const &initializer)
+              -> WeightTensorSpecification {
+            return WeightTensorSpecification{
+                shape,
+                initializer,
+            };
+          });
 
   return require_only_key(this->add_layer(layer,
                                           {
@@ -760,7 +794,7 @@ tensor_guid_t ComputationGraphBuilder::batch_norm(
                                                   input,
                                               },
                                           },
-                                          initializers),
+                                          weights),
                           TensorSlotName::OUTPUT);
 }
 
@@ -805,12 +839,30 @@ tensor_guid_t ComputationGraphBuilder::multihead_attention(
 
   LayerAttrs layer = LayerAttrs{ComputationGraphOpAttrs{attrs}, name};
 
+  std::map<TensorSlotName, TensorShape> weight_shapes =
+      attention_get_weight_shape_map(attrs,
+                                     this->get_shape(query),
+                                     this->get_shape(key),
+                                     this->get_shape(value));
+
   std::map<TensorSlotName, InitializerAttrs> initializers =
       attention_get_initializers(attrs,
                                  this->get_shape(query),
                                  this->get_shape(key),
                                  this->get_shape(value),
                                  initializer);
+
+  std::map<TensorSlotName, WeightTensorSpecification> weights =
+      zip_values_strict_with(
+          weight_shapes,
+          initializers,
+          [&](TensorShape const &shape, InitializerAttrs const &initializer)
+              -> WeightTensorSpecification {
+            return WeightTensorSpecification{
+                shape,
+                initializer,
+            };
+          });
 
   return require_only_key(this->add_layer(layer,
                                           {
@@ -827,7 +879,7 @@ tensor_guid_t ComputationGraphBuilder::multihead_attention(
                                                   value,
                                               },
                                           },
-                                          initializers),
+                                          weights),
                           TensorSlotName::OUTPUT);
 }
 
@@ -876,11 +928,26 @@ tensor_guid_t ComputationGraphBuilder::dense(
 
   LayerAttrs layer = LayerAttrs{ComputationGraphOpAttrs{attrs}, name};
 
+  std::map<TensorSlotName, TensorShape> weight_shapes =
+      linear_get_weight_shapes(attrs, this->get_shape(input));
+
   std::map<TensorSlotName, InitializerAttrs> initializers =
       linear_get_initializers(attrs,
                               this->get_shape(input),
                               maybe_projection_initializer,
                               maybe_bias_initializer);
+
+  std::map<TensorSlotName, WeightTensorSpecification> weights =
+      zip_values_strict_with(
+          weight_shapes,
+          initializers,
+          [&](TensorShape const &shape, InitializerAttrs const &initializer)
+              -> WeightTensorSpecification {
+            return WeightTensorSpecification{
+                shape,
+                initializer,
+            };
+          });
 
   return require_only_key(this->add_layer(layer,
                                           {
@@ -889,7 +956,7 @@ tensor_guid_t ComputationGraphBuilder::dense(
                                                   input,
                                               },
                                           },
-                                          initializers),
+                                          weights),
                           TensorSlotName::OUTPUT);
 }
 
@@ -993,8 +1060,23 @@ tensor_guid_t ComputationGraphBuilder::layer_norm(
 
   LayerAttrs layer = LayerAttrs{ComputationGraphOpAttrs{attrs}, name};
 
+  std::map<TensorSlotName, TensorShape> weight_shapes =
+      layer_norm_get_weight_shapes(attrs, input_shape);
+
   std::map<TensorSlotName, InitializerAttrs> initializers =
       layer_norm_get_initializers(attrs);
+
+  std::map<TensorSlotName, WeightTensorSpecification> weights =
+      zip_values_strict_with(
+          weight_shapes,
+          initializers,
+          [&](TensorShape const &shape, InitializerAttrs const &initializer)
+              -> WeightTensorSpecification {
+            return WeightTensorSpecification{
+                shape,
+                initializer,
+            };
+          });
 
   return require_only_key(this->add_layer(layer,
                                           {
@@ -1003,7 +1085,7 @@ tensor_guid_t ComputationGraphBuilder::layer_norm(
                                                   input,
                                               },
                                           },
-                                          initializers),
+                                          weights),
                           TensorSlotName::OUTPUT);
 }
 

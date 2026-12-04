@@ -20,6 +20,12 @@ nonnegative_int::nonnegative_int(unsigned long long int value) {
   ASSERT(this->value_ >= 0, "Value of nonnegative_int must be nonnegative");
 }
 
+nonnegative_int::nonnegative_int(int64_t value) {
+  ASSERT(value <= std::numeric_limits<int>::max());
+  this->value_ = static_cast<int>(value);
+  ASSERT(this->value_ >= 0, "Value of nonnegative_int must be nonnegative");
+}
+
 nonnegative_int::operator int() const noexcept {
   return this->value_;
 }

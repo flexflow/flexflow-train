@@ -95,6 +95,9 @@ struct positive_int {
   friend float operator/(float lhs, positive_int rhs);
   friend float &operator/=(float &lhs, positive_int rhs);
 
+  friend double operator/(double lhs, positive_int rhs);
+  friend double &operator/=(double &lhs, positive_int rhs);
+
   int operator%(int other) const;
   friend nonnegative_int operator%(int lhs, positive_int rhs);
 

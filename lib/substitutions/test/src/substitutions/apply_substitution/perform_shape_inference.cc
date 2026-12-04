@@ -59,6 +59,18 @@ TEST_SUITE(FF_TEST_SUITE) {
         /*name=*/std::nullopt,
     };
 
+    TensorShape n1_projection_shape = TensorShape{
+        TensorDims{
+            FFOrdered<positive_int>{
+                out_channels,
+                in_channels,
+            },
+        },
+        DataType::FLOAT,
+    };
+
+    std::optional<TensorShape> n1_bias_shape = std::nullopt;
+
     ElementUnaryAttrs n2_op_attrs = ElementUnaryAttrs{
         /*op_type=*/ElementUnaryOp::RELU,
         /*scalar=*/std::nullopt,
@@ -71,16 +83,25 @@ TEST_SUITE(FF_TEST_SUITE) {
     };
 
     ParallelTensorShape n1_output_shape =
-        linear_get_output_parallel_shape(n1_op_attrs, i0_shape);
+        parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+            linear_get_output_parallel_dim_degrees(
+                n1_op_attrs, get_parallel_degrees(i0_shape)),
+            linear_get_output_shape(n1_op_attrs,
+                                    get_reduced_shape(i0_shape),
+                                    n1_projection_shape,
+                                    n1_bias_shape));
     ParallelTensorShape n1_weight_shape =
-        linear_get_projection_parallel_shape(n1_op_attrs, i0_shape);
+        parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+            linear_get_projection_parallel_dim_degrees(
+                n1_op_attrs, get_parallel_degrees(i0_shape)),
+            n1_projection_shape);
     ParallelTensorShape n2_output_shape =
         element_unary_get_output_parallel_shape(n2_op_attrs, n1_output_shape);
 
     ParallelLayerAttrs n1_weight_attrs = ParallelLayerAttrs{
         PCGOperatorAttrs{
             WeightAttrs{
-                get_reduced_shape(n1_weight_shape),
+                n1_projection_shape,
                 InitializerAttrs{ZeroInitializerAttrs{}},
             },
         },

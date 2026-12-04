@@ -9,15 +9,12 @@ using namespace ::FlexFlow;
 TEST_SUITE(FF_TEST_SUITE) {
   TEST_CASE("embedding_get_output_shape") {
     EmbeddingAttrs attrs = EmbeddingAttrs{
-        /*num_entries=*/128_p,
-        /*out_channels=*/1024_p,
         /*aggr=*/AggregateOp::SUM,
-        /*data_type=*/DataType::FLOAT,
     };
 
-    TensorShape input = TensorShape{
+    TensorShape input_shape = TensorShape{
         TensorDims{
-            FFOrdered{
+            FFOrdered<positive_int>{
                 48_p,
                 56_p,
             },
@@ -25,45 +22,23 @@ TEST_SUITE(FF_TEST_SUITE) {
         DataType::INT32,
     };
 
-    TensorShape result = embedding_get_output_shape(attrs, input);
-
-    TensorShape correct = TensorShape{
+    TensorShape weight_shape = TensorShape{
         TensorDims{
-            FFOrdered{
-                48_p,
+            FFOrdered<positive_int>{
+                128_p,
                 1024_p,
             },
         },
         DataType::FLOAT,
     };
 
-    CHECK(result == correct);
-  }
-
-  TEST_CASE("embedding_get_weights_shape") {
-    EmbeddingAttrs attrs = EmbeddingAttrs{
-        /*num_entries=*/128_p,
-        /*out_channels=*/1024_p,
-        /*aggr=*/AggregateOp::SUM,
-        /*data_type=*/DataType::FLOAT,
-    };
-
-    TensorShape input = TensorShape{
-        TensorDims{
-            FFOrdered{
-                48_p,
-                56_p,
-            },
-        },
-        DataType::INT32,
-    };
-
-    TensorShape result = embedding_get_weights_shape(attrs, input);
+    TensorShape result =
+        embedding_get_output_shape(attrs, input_shape, weight_shape);
 
     TensorShape correct = TensorShape{
         TensorDims{
             FFOrdered{
-                128_p,
+                48_p,
                 1024_p,
             },
         },
@@ -75,10 +50,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
   TEST_CASE("embedding_get_output_parallel_dim_degrees") {
     EmbeddingAttrs attrs = EmbeddingAttrs{
-        /*num_entries=*/128_p,
-        /*out_channels=*/1024_p,
         /*aggr=*/AggregateOp::SUM,
-        /*data_type=*/DataType::FLOAT,
     };
 
     SUBCASE("data parallelism") {
@@ -147,10 +119,7 @@ TEST_SUITE(FF_TEST_SUITE) {
 
   TEST_CASE("embedding_get_weights_parallel_dim_degrees") {
     EmbeddingAttrs attrs = EmbeddingAttrs{
-        /*num_entries=*/128_p,
-        /*out_channels=*/1024_p,
         /*aggr=*/AggregateOp::SUM,
-        /*data_type=*/DataType::FLOAT,
     };
 
     SUBCASE("data parallelism") {
@@ -209,97 +178,5 @@ TEST_SUITE(FF_TEST_SUITE) {
 
       CHECK(result == correct);
     }
-  }
-
-  TEST_CASE("embedding_get_output_parallel_shape") {
-    // since most of the edge cases are already tested in
-    // embedding_get_output_shape and embedding_get_output_parallel_dim_degrees,
-    // here we just do a basic check that they compose
-
-    EmbeddingAttrs attrs = EmbeddingAttrs{
-        /*num_entries=*/128_p,
-        /*out_channels=*/600_p,
-        /*aggr=*/AggregateOp::SUM,
-        /*data_type=*/DataType::FLOAT,
-    };
-
-    ParallelTensorShape input_shape = ParallelTensorShape{
-        ParallelTensorDims{
-            FFOrdered<ShardParallelDim>{
-                ShardParallelDim{48_p, 4_p},
-                ShardParallelDim{56_p, 2_p},
-            },
-            ReplicaParallelDimSet{
-                SumDegree{1_p},
-                DiscardCopyDegree{3_p},
-            },
-        },
-        DataType::INT32,
-    };
-
-    ParallelTensorShape result =
-        embedding_get_output_parallel_shape(attrs, input_shape);
-
-    ParallelTensorShape correct = ParallelTensorShape{
-        ParallelTensorDims{
-            FFOrdered<ShardParallelDim>{
-                ShardParallelDim{48_p, 4_p},
-                ShardParallelDim{600_p, 3_p},
-            },
-            ReplicaParallelDimSet{
-                SumDegree{2_p},
-                DiscardCopyDegree{1_p},
-            },
-        },
-        DataType::FLOAT,
-    };
-
-    CHECK(result == correct);
-  }
-
-  TEST_CASE("embedding_get_weights_parallel_shape") {
-    // since most of the edge cases are already tested in
-    // embedding_get_weights_shape and embedding_get_weights_parallel_dim_degrees,
-    // here we just do a basic check that they compose
-
-    EmbeddingAttrs attrs = EmbeddingAttrs{
-        /*num_entries=*/128_p,
-        /*out_channels=*/600_p,
-        /*aggr=*/AggregateOp::SUM,
-        /*data_type=*/DataType::FLOAT,
-    };
-
-    ParallelTensorShape input_shape = ParallelTensorShape{
-        ParallelTensorDims{
-            FFOrdered<ShardParallelDim>{
-                ShardParallelDim{48_p, 4_p},
-                ShardParallelDim{56_p, 2_p},
-            },
-            ReplicaParallelDimSet{
-                SumDegree{1_p},
-                DiscardCopyDegree{3_p},
-            },
-        },
-        DataType::INT32,
-    };
-
-    ParallelTensorShape result =
-        embedding_get_weights_parallel_shape(attrs, input_shape);
-
-    ParallelTensorShape correct = ParallelTensorShape{
-        ParallelTensorDims{
-            FFOrdered<ShardParallelDim>{
-                ShardParallelDim{128_p, 1_p},
-                ShardParallelDim{600_p, 3_p},
-            },
-            ReplicaParallelDimSet{
-                SumDegree{1_p},
-                DiscardCopyDegree{8_p},
-            },
-        },
-        DataType::FLOAT,
-    };
-
-    CHECK(result == correct);
   }
 }

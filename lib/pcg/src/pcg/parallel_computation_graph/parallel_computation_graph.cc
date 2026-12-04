@@ -76,14 +76,11 @@ ParallelLayerAddedResult add_parallel_layer(
         return get_parallel_tensor_shape(pcg, i);
       });
 
-  std::map<TensorSlotName, ParallelTensorShape> correct_weight_shapes =
-      get_weight_shapes(layer_attrs.op_attrs, input_shapes);
-
-  ASSERT(weight_shapes == correct_weight_shapes,
-         "add_parallel_layer received incorrect weight shapes");
+  std::map<TensorSlotName, ParallelTensorShape> incoming_shapes =
+      binary_merge_disjoint_maps(input_shapes, weight_shapes);
 
   std::map<TensorSlotName, ParallelTensorShape> output_shapes =
-      get_output_shapes(layer_attrs.op_attrs, input_shapes);
+      infer_output_parallel_shapes(layer_attrs.op_attrs, incoming_shapes);
 
   std::map<TensorSlotName, KwargDataflowOutput<TensorSlotName>>
       unwrapped_inputs =

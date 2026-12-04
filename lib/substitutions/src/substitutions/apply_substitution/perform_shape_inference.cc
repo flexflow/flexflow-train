@@ -74,13 +74,8 @@ LabelledOpenKwargDataflowGraphView<ParallelLayerAttrs,
     ASSERT(binary_merge_disjoint_maps(input_shapes, weight_shapes) ==
            incoming_shapes);
 
-    std::map<TensorSlotName, ParallelTensorShape> inferred_weight_shapes =
-        get_weight_shapes(n_attrs.op_attrs, input_shapes);
-
-    ASSERT(weight_shapes == inferred_weight_shapes);
-
     std::map<TensorSlotName, ParallelTensorShape> output_shapes =
-        get_output_shapes(n_attrs.op_attrs, input_shapes);
+        infer_output_parallel_shapes(n_attrs.op_attrs, incoming_shapes);
 
     std::map<TensorSlotName, KwargDataflowOutput<TensorSlotName>> outputs =
         get_outgoing_kwarg_dataflow_outputs_for_node(g, n);

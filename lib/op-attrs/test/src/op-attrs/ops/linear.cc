@@ -11,6 +11,54 @@
 
 using namespace ::FlexFlow;
 
+static ParallelTensorDimDegrees mk_1d_dim_degrees(int sum_degree,
+                                                  int discard_copy_degree,
+                                                  int shard_degree_1) {
+  return ParallelTensorDimDegrees{
+      /*sum_degree=*/SumDegree{positive_int{sum_degree}},
+      /*discard_copy_degree=*/
+      DiscardCopyDegree{positive_int{discard_copy_degree}},
+      /*shard_degrees=*/
+      FFOrdered{
+          positive_int{shard_degree_1},
+      },
+  };
+};
+
+static ParallelTensorDimDegrees mk_2d_dim_degrees(int sum_degree,
+                                                  int discard_copy_degree,
+                                                  int shard_degree_1,
+                                                  int shard_degree_2) {
+  return ParallelTensorDimDegrees{
+      /*sum_degree=*/SumDegree{positive_int{sum_degree}},
+      /*discard_copy_degree=*/
+      DiscardCopyDegree{positive_int{discard_copy_degree}},
+      /*shard_degrees=*/
+      FFOrdered{
+          positive_int{shard_degree_1},
+          positive_int{shard_degree_2},
+      },
+  };
+};
+
+static ParallelTensorDimDegrees mk_3d_dim_degrees(int sum_degree,
+                                                  int discard_copy_degree,
+                                                  int shard_degree_1,
+                                                  int shard_degree_2,
+                                                  int shard_degree_3) {
+  return ParallelTensorDimDegrees{
+      /*sum_degree=*/SumDegree{positive_int{sum_degree}},
+      /*discard_copy_degree=*/
+      DiscardCopyDegree{positive_int{discard_copy_degree}},
+      /*shard_degrees=*/
+      FFOrdered{
+          positive_int{shard_degree_1},
+          positive_int{shard_degree_2},
+          positive_int{shard_degree_3},
+      },
+  };
+};
+
 TEST_SUITE(FF_TEST_SUITE) {
   TEST_CASE("get_linear_incoming_tensor_roles") {
     auto make_attrs = [](bool use_bias) {
@@ -66,235 +114,178 @@ TEST_SUITE(FF_TEST_SUITE) {
     }
   }
 
-  // TODO(@lockshaw): update this to a more modern test style
-  TEST_CASE("Linear shape inference") {
-    positive_int out_channels = 16_p;
+  TEST_CASE("linear_get_output_shape") {
     LinearAttrs attrs = LinearAttrs{
-        /*out_channels=*/out_channels,
+        /*out_channels=*/16_p,
         /*use_bias=*/true,
         /*data_type=*/DataType::FLOAT,
         /*activation=*/Activation::RELU,
         /*regularizer=*/std::nullopt,
     };
 
-    positive_int batch_size = 12_p;
-    positive_int extra_dim = 16_p;
-    positive_int in_channels = 8_p;
-
-    TensorShape input = TensorShape{
+    TensorShape input_shape = TensorShape{
         TensorDims{
             FFOrdered{
-                batch_size,
-                extra_dim,
-                in_channels,
+                12_p,
+                16_p,
+                8_p,
             },
         },
         DataType::FLOAT,
     };
 
-    TensorShape output = TensorShape{
+    TensorShape weight_shape = TensorShape{
         TensorDims{
             FFOrdered{
-                batch_size,
-                extra_dim,
-                out_channels,
+                16_p,
+                8_p,
             },
         },
         DataType::FLOAT,
     };
 
-    TensorShape projection = TensorShape{
+    TensorShape bias_shape = TensorShape{
         TensorDims{
             FFOrdered{
-                out_channels,
-                in_channels,
+                16_p,
             },
         },
         DataType::FLOAT,
     };
 
-    TensorShape bias = TensorShape{
+    TensorShape result =
+        linear_get_output_shape(attrs, input_shape, weight_shape, bias_shape);
+    TensorShape correct = TensorShape{
         TensorDims{
             FFOrdered{
-                out_channels,
+                12_p,
+                16_p,
+                16_p,
             },
         },
         DataType::FLOAT,
     };
 
-    // linear_get_output_shape
-    {
-      TensorShape output_result = linear_get_output_shape(attrs, input);
-      TensorShape output_correct = output;
-      CHECK(output_result == output_correct);
-    }
+    CHECK(result == correct);
+  }
 
-    // linear_get_weight_shape
-    {
-      TensorShape projection_result = linear_get_projection_shape(attrs, input);
-      TensorShape projection_correct = projection;
-      CHECK(projection_result == projection_correct);
-    }
-
-    // linear_get_bias_shape
-    {
-      TensorShape bias_result = linear_get_bias_shape(attrs, input);
-      TensorShape bias_correct = bias;
-      CHECK(bias_result == bias_correct);
-    }
-
-    auto make_input = [&](SumDegree o_sum,
-                          DiscardCopyDegree o_eq,
-                          positive_int o_batch,
-                          positive_int o_extra_dim,
-                          positive_int o_channel) {
-      return lift_shape_to_parallel_with_degrees(
-          input, o_sum, o_eq, FFOrdered{o_batch, o_extra_dim, o_channel});
-    };
-
-    auto make_output = [&](SumDegree o_sum,
-                           DiscardCopyDegree o_eq,
-                           positive_int o_batch,
-                           positive_int o_extra_dim,
-                           positive_int o_channel) {
-      return lift_shape_to_parallel_with_degrees(
-          output, o_sum, o_eq, FFOrdered{o_batch, o_extra_dim, o_channel});
-    };
-
-    auto make_projection = [&](SumDegree o_sum,
-                               DiscardCopyDegree o_eq,
-                               positive_int o_outchannel,
-                               positive_int o_inchannel) {
-      return lift_shape_to_parallel_with_degrees(
-          projection, o_sum, o_eq, FFOrdered{o_outchannel, o_inchannel});
-    };
-
-    auto make_bias = [&](SumDegree o_sum,
-                         DiscardCopyDegree o_eq,
-                         positive_int o_outchannel) {
-      return lift_shape_to_parallel_with_degrees(
-          bias, o_sum, o_eq, FFOrdered{o_outchannel});
+  TEST_CASE("linear_get_output_parallel_dim_degrees") {
+    LinearAttrs attrs = LinearAttrs{
+        /*out_channels=*/16_p,
+        /*use_bias=*/true,
+        /*data_type=*/DataType::FLOAT,
+        /*activation=*/Activation::RELU,
+        /*regularizer=*/std::nullopt,
     };
 
     SUBCASE("data parallelism") {
-      positive_int input_sum_degree = 2_p;
-      positive_int extra_dim_degree = 8_p;
-      positive_int degree = 4_p;
+      ParallelTensorDimDegrees input_degrees = mk_3d_dim_degrees(2, 1, 4, 8, 1);
 
-      ParallelTensorShape par_input = make_input(SumDegree{input_sum_degree},
-                                                 DiscardCopyDegree{1_p},
-                                                 degree,
-                                                 extra_dim_degree,
-                                                 1_p);
+      ParallelTensorDimDegrees result =
+          linear_get_output_parallel_dim_degrees(attrs, input_degrees);
+      ParallelTensorDimDegrees correct = mk_3d_dim_degrees(2, 1, 4, 8, 1);
 
-      {
-        ParallelTensorShape result =
-            linear_get_output_parallel_shape(attrs, par_input);
-        ParallelTensorShape correct = make_output(SumDegree{input_sum_degree},
-                                                  DiscardCopyDegree{1_p},
-                                                  degree,
-                                                  extra_dim_degree,
-                                                  1_p);
-        CHECK(result == correct);
-      }
-
-      {
-        ParallelTensorShape result =
-            linear_get_projection_parallel_shape(attrs, par_input);
-        ParallelTensorShape correct = make_projection(
-            SumDegree{1_p},
-            DiscardCopyDegree{input_sum_degree * degree * extra_dim_degree},
-            1_p,
-            1_p);
-        CHECK(result == correct);
-      }
-
-      {
-        ParallelTensorShape result =
-            linear_get_bias_parallel_shape(attrs, par_input);
-        ParallelTensorShape correct =
-            make_bias(SumDegree{input_sum_degree},
-                      DiscardCopyDegree{degree * extra_dim_degree},
-                      1_p);
-        CHECK(result == correct);
-      }
+      CHECK(result == correct);
     }
 
     SUBCASE("reduction parallelism") {
-      positive_int input_sum_degree = 2_p;
-      positive_int degree = 4_p;
+      ParallelTensorDimDegrees input_degrees = mk_3d_dim_degrees(2, 1, 1, 1, 4);
 
-      ParallelTensorShape par_input = make_input(SumDegree{input_sum_degree},
-                                                 DiscardCopyDegree{1_p},
-                                                 1_p,
-                                                 1_p,
-                                                 degree);
+      ParallelTensorDimDegrees result =
+          linear_get_output_parallel_dim_degrees(attrs, input_degrees);
+      ParallelTensorDimDegrees correct = mk_3d_dim_degrees(8, 1, 1, 1, 1);
 
-      {
-        ParallelTensorShape result =
-            linear_get_output_parallel_shape(attrs, par_input);
-        ParallelTensorShape correct =
-            make_output(SumDegree{input_sum_degree * degree},
-                        DiscardCopyDegree{1_p},
-                        1_p,
-                        1_p,
-                        1_p);
-        CHECK(result == correct);
-      }
-
-      {
-        ParallelTensorShape result =
-            linear_get_projection_parallel_shape(attrs, par_input);
-        ParallelTensorShape correct = make_projection(
-            SumDegree{1_p}, DiscardCopyDegree{input_sum_degree}, 1_p, degree);
-        CHECK(result == correct);
-      }
-
-      {
-        ParallelTensorShape result =
-            linear_get_bias_parallel_shape(attrs, par_input);
-        ParallelTensorShape correct = make_bias(
-            SumDegree{input_sum_degree * degree}, DiscardCopyDegree{1_p}, 1_p);
-        CHECK(result == correct);
-      }
+      CHECK(result == correct);
     }
 
     SUBCASE("output channel parallelism") {
-      positive_int input_sum_degree = 2_p;
-      positive_int degree = 4_p;
+      ParallelTensorDimDegrees input_degrees = mk_3d_dim_degrees(2, 4, 1, 1, 1);
 
-      ParallelTensorShape par_input = make_input(SumDegree{input_sum_degree},
-                                                 DiscardCopyDegree{degree},
-                                                 1_p,
-                                                 1_p,
-                                                 1_p);
+      ParallelTensorDimDegrees result =
+          linear_get_output_parallel_dim_degrees(attrs, input_degrees);
+      ParallelTensorDimDegrees correct = mk_3d_dim_degrees(2, 1, 1, 1, 4);
 
-      {
-        ParallelTensorShape result =
-            linear_get_output_parallel_shape(attrs, par_input);
-        ParallelTensorShape correct = make_output(SumDegree{input_sum_degree},
-                                                  DiscardCopyDegree{1_p},
-                                                  1_p,
-                                                  1_p,
-                                                  degree);
-        CHECK(result == correct);
-      }
+      CHECK(result == correct);
+    }
+  }
 
-      {
-        ParallelTensorShape result =
-            linear_get_projection_parallel_shape(attrs, par_input);
-        ParallelTensorShape correct = make_projection(
-            SumDegree{1_p}, DiscardCopyDegree{input_sum_degree}, degree, 1_p);
-        CHECK(result == correct);
-      }
+  TEST_CASE("linear_get_projection_parallel_dim_degrees") {
+    LinearAttrs attrs = LinearAttrs{
+        /*out_channels=*/16_p,
+        /*use_bias=*/true,
+        /*data_type=*/DataType::FLOAT,
+        /*activation=*/Activation::RELU,
+        /*regularizer=*/std::nullopt,
+    };
 
-      {
-        ParallelTensorShape result =
-            linear_get_bias_parallel_shape(attrs, par_input);
-        ParallelTensorShape correct = make_bias(
-            SumDegree{input_sum_degree}, DiscardCopyDegree{1_p}, degree);
-        CHECK(result == correct);
-      }
+    SUBCASE("data parallelism") {
+      ParallelTensorDimDegrees input_degrees = mk_3d_dim_degrees(2, 1, 4, 8, 1);
+
+      ParallelTensorDimDegrees result =
+          linear_get_projection_parallel_dim_degrees(attrs, input_degrees);
+      ParallelTensorDimDegrees correct = mk_2d_dim_degrees(1, 2 * 4 * 8, 1, 1);
+
+      CHECK(result == correct);
+    }
+
+    SUBCASE("reduction parallelism") {
+      ParallelTensorDimDegrees input_degrees = mk_3d_dim_degrees(2, 1, 1, 1, 4);
+
+      ParallelTensorDimDegrees result =
+          linear_get_projection_parallel_dim_degrees(attrs, input_degrees);
+      ParallelTensorDimDegrees correct = mk_2d_dim_degrees(1, 2, 1, 4);
+
+      CHECK(result == correct);
+    }
+
+    SUBCASE("output channel parallelism") {
+      ParallelTensorDimDegrees input_degrees = mk_3d_dim_degrees(2, 4, 1, 1, 1);
+
+      ParallelTensorDimDegrees result =
+          linear_get_projection_parallel_dim_degrees(attrs, input_degrees);
+      ParallelTensorDimDegrees correct = mk_2d_dim_degrees(1, 2, 4, 1);
+
+      CHECK(result == correct);
+    }
+  }
+
+  TEST_CASE("linear_get_bias_parallel_dim_degrees") {
+    LinearAttrs attrs = LinearAttrs{
+        /*out_channels=*/16_p,
+        /*use_bias=*/true,
+        /*data_type=*/DataType::FLOAT,
+        /*activation=*/Activation::RELU,
+        /*regularizer=*/std::nullopt,
+    };
+
+    SUBCASE("data parallelism") {
+      ParallelTensorDimDegrees input_degrees = mk_3d_dim_degrees(2, 1, 4, 8, 1);
+
+      ParallelTensorDimDegrees result =
+          linear_get_bias_parallel_dim_degrees(attrs, input_degrees);
+      ParallelTensorDimDegrees correct = mk_1d_dim_degrees(2, 4 * 8, 1);
+
+      CHECK(result == correct);
+    }
+
+    SUBCASE("reduction parallelism") {
+      ParallelTensorDimDegrees input_degrees = mk_3d_dim_degrees(2, 1, 1, 1, 4);
+
+      ParallelTensorDimDegrees result =
+          linear_get_bias_parallel_dim_degrees(attrs, input_degrees);
+      ParallelTensorDimDegrees correct = mk_1d_dim_degrees(2 * 4, 1, 1);
+
+      CHECK(result == correct);
+    }
+
+    SUBCASE("output channel parallelism") {
+      ParallelTensorDimDegrees input_degrees = mk_3d_dim_degrees(2, 4, 1, 1, 1);
+
+      ParallelTensorDimDegrees result =
+          linear_get_bias_parallel_dim_degrees(attrs, input_degrees);
+      ParallelTensorDimDegrees correct = mk_1d_dim_degrees(2, 1, 4);
+
+      CHECK(result == correct);
     }
   }
 
@@ -314,6 +305,25 @@ TEST_SUITE(FF_TEST_SUITE) {
             FFOrdered{
                 6_p,
                 4_p,
+            },
+        },
+        DataType::FLOAT,
+    };
+
+    TensorShape projection_shape = TensorShape{
+        TensorDims{
+            FFOrdered{
+                2_p,
+                4_p,
+            },
+        },
+        DataType::FLOAT,
+    };
+
+    TensorShape bias_shape = TensorShape{
+        TensorDims{
+            FFOrdered{
+                2_p,
             },
         },
         DataType::FLOAT,
@@ -347,7 +357,11 @@ TEST_SUITE(FF_TEST_SUITE) {
           incoming_shards.at(TensorSlotName::BIAS);
 
       TensorShape output_shard_shape = linear_get_output_shape(
-          attrs, get_tensor_shape_for_accessor_r(input_shard));
+          attrs,
+          /*input_shape=*/get_tensor_shape_for_accessor_r(input_shard),
+          /*projection_shape=*/
+          get_tensor_shape_for_accessor_r(projection_shard),
+          /*bias_shape=*/get_tensor_shape_for_accessor_r(bias_shard));
       GenericTensorAccessorW output_shard =
           create_zero_filled_accessor_w(output_shard_shape, cpu_allocator);
 
@@ -369,18 +383,37 @@ TEST_SUITE(FF_TEST_SUITE) {
     auto linear_shard_signature_instance_is_valid =
         [&](ParallelTensorDimDegrees const &input_degrees) -> bool {
       ParallelTensorShape input_parallel_shape =
-          lift_shape_to_parallel_with_degrees(input_shape, input_degrees);
+          parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+              input_degrees, input_shape);
 
-      std::map<TensorSlotName, ParallelTensorShape> input_shapes = {
+      ParallelTensorShape projection_parallel_shape =
+          parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+              linear_get_projection_parallel_dim_degrees(attrs, input_degrees),
+              projection_shape);
+
+      ParallelTensorShape bias_parallel_shape =
+          parallel_tensor_shape_from_dim_degrees_and_reduced_shape(
+              linear_get_bias_parallel_dim_degrees(attrs, input_degrees),
+              bias_shape);
+
+      std::map<TensorSlotName, ParallelTensorShape> incoming_parallel_shapes = {
           {
               TensorSlotName::INPUT,
               input_parallel_shape,
+          },
+          {
+              TensorSlotName::WEIGHT,
+              projection_parallel_shape,
+          },
+          {
+              TensorSlotName::BIAS,
+              bias_parallel_shape,
           },
       };
 
       return standard_operator_shard_signature_instance_is_valid(
           /*attrs=*/ComputationGraphOpAttrs{attrs},
-          /*input_shapes=*/input_shapes,
+          /*incoming_shapes=*/incoming_parallel_shapes,
           /*run_op=*/run_linear,
           /*seed=*/0);
     };

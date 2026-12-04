@@ -3,6 +3,7 @@
 #include "kernels/emulated_parallel_tensor/emulated_parallel_tensor.h"
 #include "kernels/emulated_parallel_tensor/parallel_tensor_reduction.h"
 #include "kernels/local_cpu_allocator.h"
+#include "op-attrs/get_incoming_tensor_roles.h"
 #include "op-attrs/get_shard_signature_instance.h"
 #include "op-attrs/parallel_tensor_shape.h"
 #include "op-attrs/pcg_operator_attrs.h"
@@ -10,6 +11,7 @@
 #include "op-attrs/standard_operator_shard_signature_instance.h"
 #include "utils/containers/all_of.h"
 #include "utils/containers/binary_merge_disjoint_maps.h"
+#include "utils/containers/filter_keys.h"
 #include "utils/containers/generate_map.h"
 #include "utils/containers/keys.h"
 #include "utils/containers/map_values.h"
@@ -21,19 +23,12 @@ namespace FlexFlow {
 
 bool standard_operator_shard_signature_instance_is_valid(
     ComputationGraphOpAttrs const &attrs,
-    std::map<TensorSlotName, ParallelTensorShape> const &input_shapes,
+    std::map<TensorSlotName, ParallelTensorShape> const &incoming_shapes,
     std::function<std::map<TensorSlotName, GenericTensorAccessorR>(
         std::map<TensorSlotName, GenericTensorAccessorR> const &)> const
         &run_op,
     int seed) {
   Allocator cpu_allocator = create_local_cpu_memory_allocator();
-
-  std::map<TensorSlotName, ParallelTensorShape> weight_shapes =
-      get_weight_shapes(pcg_op_attrs_from_compgraph_op_attrs(attrs),
-                        input_shapes);
-
-  std::map<TensorSlotName, ParallelTensorShape> incoming_shapes =
-      binary_merge_disjoint_maps(input_shapes, weight_shapes);
 
   std::mt19937 gen(seed);
 
@@ -41,10 +36,19 @@ bool standard_operator_shard_signature_instance_is_valid(
       generate_map(keys(incoming_shapes),
                    [&](TensorSlotName const &) -> int { return gen(); });
 
-  std::map<TensorSlotName, ParallelTensorDimDegrees> input_degrees = map_values(
-      input_shapes,
-      [&](ParallelTensorShape const &shape) -> ParallelTensorDimDegrees {
-        return get_parallel_degrees(shape);
+  std::map<TensorSlotName, ParallelTensorDimDegrees> incoming_degrees =
+      map_values(
+          incoming_shapes,
+          [&](ParallelTensorShape const &shape) -> ParallelTensorDimDegrees {
+            return get_parallel_degrees(shape);
+          });
+
+  std::map<TensorSlotName, IncomingTensorRole> incoming_tensor_roles =
+      get_incoming_tensor_roles(attrs);
+
+  std::map<TensorSlotName, ParallelTensorDimDegrees> input_degrees =
+      filter_keys(incoming_degrees, [&](TensorSlotName slot_name) -> bool {
+        return incoming_tensor_roles.at(slot_name) == IncomingTensorRole::INPUT;
       });
 
   StandardOperatorShardSignatureInstance shard_signature_instance =

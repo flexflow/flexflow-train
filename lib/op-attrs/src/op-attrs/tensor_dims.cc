@@ -4,7 +4,11 @@
 #include "op-attrs/ff_ordered/ff_ordered_filtrans.h"
 #include "op-attrs/ff_ordered/ff_ordered_from_map.h"
 #include "op-attrs/ff_ordered/ff_ordered_get_idxs.h"
+#include "op-attrs/ff_ordered/ff_ordered_head.h"
+#include "op-attrs/ff_ordered/ff_ordered_initial.h"
+#include "op-attrs/ff_ordered/ff_ordered_last.h"
 #include "op-attrs/ff_ordered/ff_ordered_slice.h"
+#include "op-attrs/ff_ordered/ff_ordered_tail.h"
 #include "op-attrs/ff_ordered/ff_ordered_zip.h"
 #include "op-attrs/ff_ordered/ff_ordered_zip_with.h"
 #include "op-attrs/ff_ordered/map_from_ff_ordered.h"
@@ -227,6 +231,28 @@ TensorDims slice_tensor_dims(TensorDims const &dims,
   return TensorDims{
       ff_ordered_slice(dims.ff_ordered, start, stop),
   };
+}
+
+std::optional<positive_int> tensor_dims_head(TensorDims const &d) {
+  return ff_ordered_head(d.ff_ordered);
+}
+
+std::optional<TensorDims> tensor_dims_tail(TensorDims const &d) {
+  return transform(ff_ordered_tail(d.ff_ordered),
+                   [&](FFOrdered<positive_int> const &x) -> TensorDims {
+                     return TensorDims{x};
+                   });
+}
+
+std::optional<TensorDims> tensor_dims_initial(TensorDims const &d) {
+  return transform(ff_ordered_initial(d.ff_ordered),
+                   [&](FFOrdered<positive_int> const &x) -> TensorDims {
+                     return TensorDims{x};
+                   });
+}
+
+std::optional<positive_int> tensor_dims_last(TensorDims const &d) {
+  return ff_ordered_last(d.ff_ordered);
 }
 
 } // namespace FlexFlow

@@ -1,6 +1,7 @@
 #include "pcg/computation_graph.h"
 #include "op-attrs/computation_graph_op_attrs.h"
 #include "op-attrs/get_incoming_tensor_roles.h"
+#include "op-attrs/pcg_operator_attrs.h"
 #include "op-attrs/shape_inference.h"
 #include "utils/containers/binary_merge_disjoint_maps.h"
 #include "utils/containers/concat_vectors.h"
@@ -68,13 +69,13 @@ LayerAddedResult
         return get_tensor_attrs(computation_graph, i).shape;
       });
 
-  std::map<TensorSlotName, TensorShape> provided_weight_shapes =
+  std::map<TensorSlotName, TensorShape> weight_shapes =
       map_values(weights, [&](tensor_guid_t const &w) {
         return get_tensor_attrs(computation_graph, w).shape;
       });
 
-  std::map<TensorSlotName, TensorShape> expected_weight_shapes =
-      get_weight_shapes(layer_attrs.op_attrs, input_shapes);
+  std::map<TensorSlotName, TensorShape> incoming_shapes =
+      binary_merge_disjoint_maps(input_shapes, weight_shapes);
 
   std::map<TensorSlotName, KwargDataflowOutput<TensorSlotName>> raw_inputs =
       map_values(inputs,
@@ -83,8 +84,10 @@ LayerAddedResult
   std::map<TensorSlotName, KwargDataflowOutput<TensorSlotName>> raw_weights =
       map_values(weights,
                  [&](tensor_guid_t const &t) { return t.raw_graph_output; });
-  std::map<TensorSlotName, TensorShape> output_shapes =
-      get_output_shapes(layer_attrs.op_attrs, input_shapes);
+
+  std::map<TensorSlotName, TensorShape> output_shapes = infer_output_shapes(
+      pcg_op_attrs_from_compgraph_op_attrs(layer_attrs.op_attrs),
+      incoming_shapes);
 
   std::map<TensorSlotName, CreateGrad> output_flags =
       maybe_output_flags.value_or(map_values(

@@ -166,16 +166,8 @@ std::optional<OperatorAttributeValue> get_attribute(EmbeddingAttrs const &p,
   switch (key) {
     case OperatorAttributeKey::OP_TYPE:
       return OperatorAttributeValue{get_op_type(p)};
-    case OperatorAttributeKey::DATA_TYPE:
-      return OperatorAttributeValue{p.data_type};
     case OperatorAttributeKey::AGGR:
       return OperatorAttributeValue{p.aggr};
-    case OperatorAttributeKey::NUM_ENTRIES:
-      return OperatorAttributeValue{
-          p.num_entries.nonnegative_int_from_positive_int()};
-    case OperatorAttributeKey::OUT_CHANNELS:
-      return OperatorAttributeValue{
-          p.out_channels.nonnegative_int_from_positive_int()};
     default:
       return std::nullopt;
   }
