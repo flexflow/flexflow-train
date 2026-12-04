@@ -18,7 +18,7 @@
 #include "kernels/embedding_kernels_gpu.h"
 #include "utils/exception.h"
 
-namespace FlexFlow::Kernels::Embedding {
+namespace FlexFlow {
 
 template <typename TD>
 __global__ void rand_generate_int(TD *ptr, size_t size, TD p) {
@@ -809,16 +809,18 @@ struct BackwardKernel<DataType::INT64, DataType::HALF> {
   }
 };
 
-void gpu_forward_kernel(ffStream_t stream,
-                        GenericTensorAccessorR const &input,
-                        GenericTensorAccessorW const &output,
-                        GenericTensorAccessorR const &weight,
-                        DataType input_data_type,
-                        DataType output_data_type,
-                        std::optional<AggregateOp> aggr,
-                        int in_dim,
-                        int out_dim,
-                        int batch_size) {
+void embedding_gpu_forward_kernel(ffStream_t stream,
+                                  GenericTensorAccessorR const &input,
+                                  GenericTensorAccessorW const &output,
+                                  GenericTensorAccessorR const &weight,
+                                  std::optional<AggregateOp> aggr) {
+  int in_dim = get_num_dims(input.shape.dims).int_from_num_tensor_dims();
+  int out_dim = get_num_dims(output.shape.dims).int_from_num_tensor_dims();
+  int batch_size =
+      input.shape.dims.ff_ordered.at(ff_dim_t{0_n}).int_from_positive_int();
+  DataType input_data_type = input.shape.data_type;
+  DataType output_data_type = output.shape.data_type;
+
   DataTypeDispatch2<ForwardKernel>{}(input_data_type,
                                      output_data_type,
                                      stream,
@@ -831,21 +833,23 @@ void gpu_forward_kernel(ffStream_t stream,
                                      batch_size);
 }
 
-void gpu_backward_kernel(cudaStream_t stream,
-                         GenericTensorAccessorR const &output,
-                         GenericTensorAccessorR const &input,
-                         GenericTensorAccessorW const &weight_grad,
-                         DataType output_data_type,
-                         DataType input_data_type,
-                         std::optional<AggregateOp> aggr,
-                         int in_dim,
-                         int out_dim,
-                         int batch_size) {
+void embedding_gpu_backward_kernel(cudaStream_t stream,
+                                   GenericTensorAccessorR const &output_grad,
+                                   GenericTensorAccessorR const &input,
+                                   GenericTensorAccessorW const &weight_grad,
+                                   std::optional<AggregateOp> aggr) {
+  int in_dim = get_num_dims(input.shape.dims).int_from_num_tensor_dims();
+  int out_dim = get_num_dims(output_grad.shape.dims).int_from_num_tensor_dims();
+  int batch_size =
+      input.shape.dims.ff_ordered.at(ff_dim_t{0_n}).int_from_positive_int();
+  DataType input_data_type = input.shape.data_type;
+  DataType output_data_type = output_grad.shape.data_type;
+
   DataTypeDispatch2<BackwardKernel>{}(output_data_type,
                                       input_data_type,
                                       stream,
                                       aggr,
-                                      output,
+                                      output_grad,
                                       input,
                                       weight_grad,
                                       in_dim,
@@ -853,4 +857,4 @@ void gpu_backward_kernel(cudaStream_t stream,
                                       batch_size);
 }
 
-} // namespace FlexFlow::Kernels::Embedding
+} // namespace FlexFlow
