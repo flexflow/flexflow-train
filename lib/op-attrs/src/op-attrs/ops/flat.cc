@@ -143,7 +143,7 @@ StandardOperatorTaskGroup
 
             BoundedComponent discard_copy_component =
                 bounded_component_for_ptensor_dim(
-                    input_degrees, input_coord, sum_dim_idx());
+                    input_degrees, input_coord, discard_copy_dim_idx());
 
             OrthotopeBoundedCoord leading =
                 orthotope_bounded_coord_for_ptensor_dims(
@@ -177,7 +177,10 @@ StandardOperatorTaskGroup
                         TensorSlotName::INPUT,
                         input_coord,
                     },
-                    {TensorSlotName::OUTPUT, output_coord},
+                    {
+                        TensorSlotName::OUTPUT,
+                        output_coord,
+                    },
                 },
                 /*task_coord=*/
                 task_coord_matching_parallel_tensor_space_coordinate(

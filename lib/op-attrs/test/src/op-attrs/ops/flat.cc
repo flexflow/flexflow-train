@@ -326,5 +326,19 @@ TEST_SUITE(FF_TEST_SUITE) {
 
       CHECK(flat_shard_signature_instance_is_valid(input_dim_degrees));
     }
+
+    SUBCASE("pre-existing discard-copy parallelism") {
+      ParallelTensorDimDegrees input_dim_degrees =
+          mk_dim_degrees(1, 2, 1, 1, 1, 1);
+
+      CHECK(flat_shard_signature_instance_is_valid(input_dim_degrees));
+    }
+
+    SUBCASE("pre-existing sum parallelism") {
+      ParallelTensorDimDegrees input_dim_degrees =
+          mk_dim_degrees(2, 1, 1, 1, 1, 1);
+
+      CHECK(flat_shard_signature_instance_is_valid(input_dim_degrees));
+    }
   }
 }
