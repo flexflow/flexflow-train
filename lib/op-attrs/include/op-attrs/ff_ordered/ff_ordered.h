@@ -6,6 +6,7 @@
 #include "utils/fmt/vector.h"
 #include "utils/hash/vector.h"
 #include "utils/type_traits_core.h"
+#include <libassert/assert.hpp>
 
 namespace FlexFlow {
 
@@ -23,6 +24,7 @@ struct FFOrdered {
 
   T const &at(ff_dim_t idx) const {
     int raw = idx.value.unwrap_nonnegative();
+    this->check_raw_index(raw);
     return this->contents.at(raw);
   }
 
@@ -31,11 +33,13 @@ struct FFOrdered {
     if (raw < 0) {
       raw = this->contents.size() + raw;
     }
+    this->check_raw_index(raw);
     return this->contents.at(raw);
   }
 
   T &at(ff_dim_t idx) {
     int raw = idx.value.unwrap_nonnegative();
+    this->check_raw_index(raw);
     return this->contents.at(raw);
   }
 
@@ -44,6 +48,7 @@ struct FFOrdered {
     if (raw < 0) {
       raw = this->contents.size() + raw;
     }
+    this->check_raw_index(raw);
     return this->contents.at(raw);
   }
 
@@ -156,6 +161,12 @@ struct FFOrdered {
   }
 
   friend struct ::std::hash<FFOrdered>;
+
+private:
+  void check_raw_index(int idx) const {
+    ASSERT(idx >= 0);
+    ASSERT(idx < this->size());
+  }
 
 private:
   std::vector<T> contents;
