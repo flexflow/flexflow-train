@@ -4,7 +4,6 @@
 #include "kernels/create_zero_filled_accessor.h"
 #include "kernels/format_accessor_contents.h"
 #include "test/utils/doctest/check_kv.h"
-#include "utils/not_implemented.h"
 #include <doctest/doctest.h>
 
 using namespace ::FlexFlow;
