@@ -218,28 +218,12 @@ TEST_SUITE(FF_TEST_SUITE) {
   TEST_CASE("reshape_get_task_group") {
     Allocator cpu_allocator = create_local_cpu_memory_allocator();
 
-    ReshapeAttrs attrs = ReshapeAttrs{
-        /*core_input_dims=*/TensorDims{
-            FFOrdered{
-                4_p,
-                5_p,
-            },
-        },
-        /*core_output_dims=*/
-        TensorDims{
-            FFOrdered{
-                2_p,
-                10_p,
-            },
-        },
-    };
-
     TensorShape input_shape = TensorShape{
         TensorDims{
             FFOrdered{
                 6_p,
                 4_p,
-                5_p,
+                8_p,
             },
         },
         DataType::FLOAT,
@@ -265,7 +249,8 @@ TEST_SUITE(FF_TEST_SUITE) {
     };
 
     auto run_reshape =
-        [&](std::map<TensorSlotName, GenericTensorAccessorR> const
+        [&](ReshapeAttrs const &attrs,
+            std::map<TensorSlotName, GenericTensorAccessorR> const
                 &incoming_shards)
         -> std::map<TensorSlotName, GenericTensorAccessorR> {
       GenericTensorAccessorR input_shard =
@@ -288,7 +273,8 @@ TEST_SUITE(FF_TEST_SUITE) {
     };
 
     auto reshape_shard_signature_instance_is_valid =
-        [&](ParallelTensorDimDegrees const &input_degrees) -> bool {
+        [&](ReshapeAttrs const &attrs,
+            ParallelTensorDimDegrees const &input_degrees) -> bool {
       ParallelTensorShape input_parallel_shape =
           lift_shape_to_parallel_with_degrees(input_shape, input_degrees);
 
@@ -299,32 +285,144 @@ TEST_SUITE(FF_TEST_SUITE) {
           },
       };
 
+      auto run_op = [&](std::map<TensorSlotName, GenericTensorAccessorR> const
+                            &input_shards)
+          -> std::map<TensorSlotName, GenericTensorAccessorR> {
+        return run_reshape(attrs, input_shards);
+      };
+
       return standard_operator_shard_signature_instance_is_valid(
           /*attrs=*/ComputationGraphOpAttrs{attrs},
           /*incoming_shapes=*/incoming_shapes,
-          /*run_op=*/run_reshape,
+          /*run_op=*/run_op,
           /*seed=*/0);
     };
 
-    SUBCASE("data parallelism") {
-      ParallelTensorDimDegrees input_dim_degrees =
-          mk_dim_degrees(1, 1, 2, 1, 1);
+    SUBCASE("reshape preserves the number of dimensions") {
+      ReshapeAttrs attrs = ReshapeAttrs{
+          /*core_input_dims=*/TensorDims{
+              FFOrdered{
+                  4_p,
+                  8_p,
+              },
+          },
+          /*core_output_dims=*/
+          TensorDims{
+              FFOrdered{
+                  2_p,
+                  16_p,
+              },
+          },
+      };
 
-      CHECK(reshape_shard_signature_instance_is_valid(input_dim_degrees));
+      SUBCASE("data parallelism") {
+        ParallelTensorDimDegrees input_dim_degrees =
+            mk_dim_degrees(1, 1, 2, 1, 1);
+
+        CHECK(reshape_shard_signature_instance_is_valid(attrs,
+                                                        input_dim_degrees));
+      }
+
+      SUBCASE("pre-existing discard-copy parallelism") {
+        ParallelTensorDimDegrees input_dim_degrees =
+            mk_dim_degrees(1, 2, 1, 1, 1);
+
+        CHECK(reshape_shard_signature_instance_is_valid(attrs,
+                                                        input_dim_degrees));
+      }
+
+      SUBCASE("pre-existing sum parallelism") {
+        ParallelTensorDimDegrees input_dim_degrees =
+            mk_dim_degrees(2, 1, 1, 1, 1);
+
+        CHECK(reshape_shard_signature_instance_is_valid(attrs,
+                                                        input_dim_degrees));
+      }
     }
 
-    SUBCASE("pre-existing discard-copy parallelism") {
-      ParallelTensorDimDegrees input_dim_degrees =
-          mk_dim_degrees(1, 2, 1, 1, 1);
+    SUBCASE("reshape increases the number of dimensions") {
+      ReshapeAttrs attrs = ReshapeAttrs{
+          /*core_input_dims=*/TensorDims{
+              FFOrdered{
+                  4_p,
+                  8_p,
+              },
+          },
+          /*core_output_dims=*/
+          TensorDims{
+              FFOrdered{
+                  2_p,
+                  4_p,
+                  2_p,
+                  2_p,
+              },
+          },
+      };
 
-      CHECK(reshape_shard_signature_instance_is_valid(input_dim_degrees));
+      SUBCASE("data parallelism") {
+        ParallelTensorDimDegrees input_dim_degrees =
+            mk_dim_degrees(1, 1, 2, 1, 1);
+
+        CHECK(reshape_shard_signature_instance_is_valid(attrs,
+                                                        input_dim_degrees));
+      }
+
+      SUBCASE("pre-existing discard-copy parallelism") {
+        ParallelTensorDimDegrees input_dim_degrees =
+            mk_dim_degrees(1, 2, 1, 1, 1);
+
+        CHECK(reshape_shard_signature_instance_is_valid(attrs,
+                                                        input_dim_degrees));
+      }
+
+      SUBCASE("pre-existing sum parallelism") {
+        ParallelTensorDimDegrees input_dim_degrees =
+            mk_dim_degrees(2, 1, 1, 1, 1);
+
+        CHECK(reshape_shard_signature_instance_is_valid(attrs,
+                                                        input_dim_degrees));
+      }
     }
 
-    SUBCASE("pre-existing sum parallelism") {
-      ParallelTensorDimDegrees input_dim_degrees =
-          mk_dim_degrees(2, 1, 1, 1, 1);
+    SUBCASE("reshape decreases the number of dimensions") {
+      ReshapeAttrs attrs = ReshapeAttrs{
+          /*core_input_dims=*/TensorDims{
+              FFOrdered{
+                  4_p,
+                  8_p,
+              },
+          },
+          /*core_output_dims=*/
+          TensorDims{
+              FFOrdered{
+                  32_p,
+              },
+          },
+      };
 
-      CHECK(reshape_shard_signature_instance_is_valid(input_dim_degrees));
+      SUBCASE("data parallelism") {
+        ParallelTensorDimDegrees input_dim_degrees =
+            mk_dim_degrees(1, 1, 2, 1, 1);
+
+        CHECK(reshape_shard_signature_instance_is_valid(attrs,
+                                                        input_dim_degrees));
+      }
+
+      SUBCASE("pre-existing discard-copy parallelism") {
+        ParallelTensorDimDegrees input_dim_degrees =
+            mk_dim_degrees(1, 2, 1, 1, 1);
+
+        CHECK(reshape_shard_signature_instance_is_valid(attrs,
+                                                        input_dim_degrees));
+      }
+
+      SUBCASE("pre-existing sum parallelism") {
+        ParallelTensorDimDegrees input_dim_degrees =
+            mk_dim_degrees(2, 1, 1, 1, 1);
+
+        CHECK(reshape_shard_signature_instance_is_valid(attrs,
+                                                        input_dim_degrees));
+      }
     }
   }
 }

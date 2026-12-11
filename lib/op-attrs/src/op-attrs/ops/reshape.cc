@@ -1,4 +1,5 @@
 #include "op-attrs/ops/reshape.h"
+#include "op-attrs/bounded_parallel_tensor_space_coordinate.h"
 #include "op-attrs/ff_ordered/ff_ordered_transform.h"
 #include "op-attrs/parallel_tensor_dim_degrees.h"
 #include "op-attrs/parallel_tensor_dim_idx_t.h"
@@ -64,27 +65,57 @@ StandardOperatorTaskGroup
       reshape_get_output_parallel_dim_degrees(attrs, input_degrees);
 
   return StandardOperatorTaskGroup{
-      transform(get_parallel_tensor_space_coordinates(input_degrees),
-                [&](ParallelTensorSpaceCoordinate const &input_coord)
-                    -> GenericOperatorTaskShardBinding {
-                  ParallelTensorSpaceCoordinate output_coord = input_coord;
+      transform(
+          get_parallel_tensor_space_coordinates(input_degrees),
+          [&](ParallelTensorSpaceCoordinate const &input_coord)
+              -> GenericOperatorTaskShardBinding {
+            BoundedParallelTensorSpaceCoordinate bounded_input_coord =
+                BoundedParallelTensorSpaceCoordinate{
+                    /*coord=*/input_coord,
+                    /*bound=*/input_degrees,
+                };
 
-                  return GenericOperatorTaskShardBinding{
-                      /*tensor_coords=*/{
-                          {
-                              TensorSlotName::INPUT,
-                              input_coord,
-                          },
-                          {
-                              TensorSlotName::OUTPUT,
-                              output_coord,
-                          },
-                      },
-                      /*task_coord=*/
-                      task_coord_matching_parallel_tensor_space_coordinate(
-                          output_coord, output_degrees),
-                  };
-                }),
+            FFOrdered<BoundedComponent> input_trailing_dim_components =
+                ff_ordered_transform(attrs.core_input_dims.ff_ordered,
+                                     [&](positive_int) -> BoundedComponent {
+                                       return trivial_bounded_component();
+                                     });
+
+            BoundedParallelTensorSpaceCoordinate leading_dims =
+                bounded_parallel_tensor_space_coordinate_remove_trailing_dims(
+                    bounded_input_coord, input_trailing_dim_components);
+
+            FFOrdered<BoundedComponent> output_trailing_dim_components =
+                ff_ordered_transform(attrs.core_output_dims.ff_ordered,
+                                     [&](positive_int) -> BoundedComponent {
+                                       return trivial_bounded_component();
+                                     });
+
+            BoundedParallelTensorSpaceCoordinate bounded_output_coord =
+                bounded_parallel_tensor_space_coordinate_append_trailing_dims(
+                    leading_dims, output_trailing_dim_components);
+
+            ASSERT(output_degrees == bounded_output_coord.get_bound());
+
+            ParallelTensorSpaceCoordinate output_coord =
+                bounded_output_coord.get_coord();
+
+            return GenericOperatorTaskShardBinding{
+                /*tensor_coords=*/{
+                    {
+                        TensorSlotName::INPUT,
+                        input_coord,
+                    },
+                    {
+                        TensorSlotName::OUTPUT,
+                        output_coord,
+                    },
+                },
+                /*task_coord=*/
+                task_coord_matching_parallel_tensor_space_coordinate(
+                    output_coord, output_degrees),
+            };
+          }),
   };
 }
 
