@@ -78,6 +78,16 @@ ParallelTensorSpaceCoordinate parallel_tensor_space_coordinate_restrict_dims(
 ParallelTensorSpaceCoordinate parallel_tensor_space_coordinate_without_dims(
     ParallelTensorSpaceCoordinate const &, std::set<ff_dim_t> const &);
 
+ParallelTensorSpaceCoordinate
+    parallel_tensor_space_coordinate_remove_trailing_dims(
+        ParallelTensorSpaceCoordinate const &,
+        FFOrdered<nonnegative_int> const &trailing_dims);
+
+ParallelTensorSpaceCoordinate
+    parallel_tensor_space_coordinate_append_trailing_dims(
+        ParallelTensorSpaceCoordinate const &,
+        FFOrdered<nonnegative_int> const &trailing_dims);
+
 ParallelTensorSpaceCoordinate operator+(ParallelTensorSpaceCoordinate const &,
                                         ParallelTensorSpaceDelta<int> const &);
 ParallelTensorSpaceCoordinate

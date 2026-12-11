@@ -1,5 +1,7 @@
 #include "op-attrs/parallel_tensor_space_coordinate.h"
+#include "op-attrs/ff_ordered/ff_ordered_concat.h"
 #include "op-attrs/ff_ordered/ff_ordered_from_map.h"
+#include "op-attrs/ff_ordered/ff_ordered_remove_suffix.h"
 #include "op-attrs/ff_ordered/ff_ordered_restrict_dims.h"
 #include "op-attrs/ff_ordered/ff_ordered_transform.h"
 #include "op-attrs/ff_ordered/ff_ordered_without_dims.h"
@@ -219,6 +221,30 @@ ParallelTensorSpaceCoordinate parallel_tensor_space_coordinate_without_dims(
       /*discard_copy_component=*/coord.discard_copy_component,
       /*shard_components=*/
       ff_ordered_without_dims(coord.shard_components, dim_set),
+  };
+}
+
+ParallelTensorSpaceCoordinate
+    parallel_tensor_space_coordinate_remove_trailing_dims(
+        ParallelTensorSpaceCoordinate const &coord,
+        FFOrdered<nonnegative_int> const &trailing_dims) {
+  return ParallelTensorSpaceCoordinate{
+      /*sum_component=*/coord.sum_component,
+      /*discard_copy_component=*/coord.discard_copy_component,
+      /*shard_components=*/
+      ff_ordered_remove_suffix(coord.shard_components, trailing_dims),
+  };
+}
+
+ParallelTensorSpaceCoordinate
+    parallel_tensor_space_coordinate_append_trailing_dims(
+        ParallelTensorSpaceCoordinate const &coord,
+        FFOrdered<nonnegative_int> const &trailing_dims) {
+  return ParallelTensorSpaceCoordinate{
+      /*sum_component=*/coord.sum_component,
+      /*discard_copy_component=*/coord.discard_copy_component,
+      /*shard_components=*/
+      ff_ordered_concat(coord.shard_components, trailing_dims),
   };
 }
 
