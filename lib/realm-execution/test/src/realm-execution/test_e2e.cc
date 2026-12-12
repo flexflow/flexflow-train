@@ -464,7 +464,7 @@ TEST_SUITE(FF_TEST_SUITE) {
         loss_values.push_back(copy_tensor_accessor_r(
             dynamic_tensor_accessor_from_instance(
                 pcg_instance.get_loss_tensor_instance().value(),
-                Realm::Event::NO_EVENT,
+                ctx.get_outstanding_events(),
                 lift_shape_to_parallel(cfg.loss_shape),
                 Permissions::RO,
                 ctx.get_current_processor())
@@ -591,7 +591,7 @@ TEST_SUITE(FF_CUDA_TEST_SUITE) {
             loss_values.push_back(copy_tensor_accessor_r(
                 dynamic_tensor_accessor_from_instance(
                     pcg_instance.get_loss_tensor_instance().value(),
-                    Realm::Event::NO_EVENT,
+                    ctx.get_outstanding_events(),
                     lift_shape_to_parallel(cfg.loss_shape),
                     Permissions::RO,
                     ctx.get_current_processor())
