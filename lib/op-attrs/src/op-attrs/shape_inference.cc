@@ -4,6 +4,7 @@
 #include "op-attrs/ops/attention.h"
 #include "op-attrs/ops/batch_matmul.h"
 #include "op-attrs/ops/batch_norm.h"
+#include "op-attrs/ops/broadcast.h"
 #include "op-attrs/ops/cast.h"
 #include "op-attrs/ops/combine.h"
 #include "op-attrs/ops/concat.h"
@@ -92,6 +93,18 @@ std::map<TensorSlotName, TensorShape> infer_output_shapes(
             {
                 TensorSlotName::OUTPUT,
                 batch_norm_get_output_shape(attrs, input),
+            },
+        };
+      },
+      [&](BroadcastAttrs const &attrs)
+          -> std::map<TensorSlotName, TensorShape> {
+        TensorShape input =
+            require_only_key(incoming_shapes, TensorSlotName::INPUT);
+
+        return {
+            {
+                TensorSlotName::OUTPUT,
+                broadcast_get_output_shape(attrs, input),
             },
         };
       },
@@ -407,9 +420,6 @@ std::map<TensorSlotName, TensorShape> infer_output_shapes(
                 weight_get_output_shape(attrs),
             },
         };
-      },
-      [&](auto const &attrs) -> std::map<TensorSlotName, TensorShape> {
-        PANIC("Unhandled op attrs", attrs);
       },
   });
 }

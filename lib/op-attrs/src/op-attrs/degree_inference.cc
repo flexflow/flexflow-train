@@ -2,6 +2,7 @@
 #include "op-attrs/ops/attention.h"
 #include "op-attrs/ops/batch_matmul.h"
 #include "op-attrs/ops/batch_norm.h"
+#include "op-attrs/ops/broadcast.h"
 #include "op-attrs/ops/cast.h"
 #include "op-attrs/ops/combine.h"
 #include "op-attrs/ops/concat.h"
@@ -83,6 +84,18 @@ std::map<TensorSlotName, ParallelTensorDimDegrees> infer_output_degrees(
             {
                 TensorSlotName::OUTPUT,
                 batch_norm_get_output_parallel_dim_degrees(attrs, input),
+            },
+        };
+      },
+      [&](BroadcastAttrs const &attrs)
+          -> std::map<TensorSlotName, ParallelTensorDimDegrees> {
+        ParallelTensorDimDegrees input =
+            require_only_key(input_degrees, TensorSlotName::INPUT);
+
+        return {
+            {
+                TensorSlotName::OUTPUT,
+                broadcast_get_output_parallel_dim_degrees(attrs, input),
             },
         };
       },
@@ -421,10 +434,6 @@ std::map<TensorSlotName, ParallelTensorDimDegrees> infer_output_degrees(
             },
         };
       },
-      [&](auto const &attrs)
-          -> std::map<TensorSlotName, ParallelTensorDimDegrees> {
-        PANIC("Unhandled op attrs", attrs);
-      },
   });
 }
 
@@ -447,6 +456,13 @@ std::map<TensorSlotName, ParallelTensorDimDegrees> infer_weight_degrees(
                 require_only_key(input_degrees, TensorSlotName::INPUT);
 
             return batch_norm_get_weight_parallel_dim_degrees(attrs, input);
+          },
+          [&](BroadcastAttrs const &attrs)
+              -> std::map<TensorSlotName, ParallelTensorDimDegrees> {
+            ParallelTensorDimDegrees input =
+                require_only_key(input_degrees, TensorSlotName::INPUT);
+
+            return {};
           },
           [&](CastAttrs const &attrs)
               -> std::map<TensorSlotName, ParallelTensorDimDegrees> {
@@ -605,6 +621,13 @@ std::map<TensorSlotName, ParallelTensorDimDegrees> infer_weight_degrees(
 
             return {};
           },
+          [&](ReverseAttrs const &attrs)
+              -> std::map<TensorSlotName, ParallelTensorDimDegrees> {
+            ParallelTensorDimDegrees input =
+                require_only_key(input_degrees, TensorSlotName::INPUT);
+
+            return {};
+          },
           [&](SplitAttrs const &attrs)
               -> std::map<TensorSlotName, ParallelTensorDimDegrees> {
             ParallelTensorDimDegrees input =
@@ -645,10 +668,6 @@ std::map<TensorSlotName, ParallelTensorDimDegrees> infer_weight_degrees(
             ASSERT(input_degrees.size() == 0);
 
             return {};
-          },
-          [&](auto const &attrs)
-              -> std::map<TensorSlotName, ParallelTensorDimDegrees> {
-            PANIC("Unhandled op attrs", attrs);
           },
       });
 }
